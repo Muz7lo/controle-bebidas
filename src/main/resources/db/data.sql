@@ -1,0 +1,74 @@
+-- Seed: dados iniciais do banco industria_bebidas
+
+-- 1. USUARIOS
+INSERT INTO usuarios (nome, login, senha, ativo) VALUES
+('Joao Silva', 'joao.silva', 'HASH_BCRYPT_PENDENTE_1', TRUE),
+('Maria Santos', 'maria.santos', 'HASH_BCRYPT_PENDENTE_2', TRUE),
+('Pedro Oliveira', 'pedro.oliveira', 'HASH_BCRYPT_PENDENTE_3', TRUE),
+('Ricardo Santos', 'ricardo.santos', 'HASH_BCRYPT_PENDENTE_4', TRUE),
+('Matheu Murilo', 'matcheus.murilo', 'HASH_BCRYPT_PENDENTE_6', TRUE);
+
+-- 2. SETORES
+INSERT INTO setores (nome, descricao, ativo) VALUES
+('Producao', 'Fabricacao de bebidas', TRUE),
+('Envase', 'Envase e acondicionamento de bebidas', TRUE),
+('Expedicao', 'Separacao e distribuicao de produtos', TRUE),
+('Almoxarifado', 'Controle e armazenamento de insumos', TRUE);
+
+-- 3. FORNECEDORES
+INSERT INTO fornecedores (nome, cnpj, telefone, ativo) VALUES
+('Embalagens Brasil Ltda', '12345678000190', '71999999999', TRUE),
+('Acucareira Nacional Ltda', '23456789000101', '71988888888', TRUE),
+('Concentrados Tropicais Ltda', '34567890000112', '71977777777', TRUE),
+('Latas e Tampas Brasil Ltda', '45678901000123', '71966666666', TRUE);
+
+-- 4. INSUMOS
+INSERT INTO insumos (nome, unidade_medida, quantidade_atual, estoque_minimo, fornecedor_id, ativo) VALUES
+('Garrafa PET 2L', 'UN', 0, 500, 1, TRUE),
+('Acucar refinado', 'KG', 0, 200, 2, TRUE),
+('Concentrado de laranja', 'L', 0, 100, 3, TRUE),
+('Lata de aluminio 350ml', 'UN', 0, 1000, 4, TRUE),
+('Tampa plastica', 'UN', 0, 500, 1, TRUE),
+('Concentrado de uva', 'L', 0, 80, 3, TRUE);
+
+-- 5. MOVIMENTACOES
+
+-- Entrada Garrafa PET
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, lote, validade, saldo_anterior, saldo_atual)
+VALUES (1, 'ENTRADA', 10000, NULL, 1, '2026-11-20', 'PET-001', '2027-11-20', 0, 10000);
+UPDATE insumos SET quantidade_atual = 10000 WHERE id = 1;
+
+-- Saida Garrafa PET
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, saldo_anterior, saldo_atual)
+VALUES (1, 'SAIDA', 2500, 2, 1, '2026-11-21', 10000, 7500);
+UPDATE insumos SET quantidade_atual = 7500 WHERE id = 1;
+
+-- Entrada Acucar
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, lote, validade, saldo_anterior, saldo_atual)
+VALUES (2, 'ENTRADA', 1000, NULL, 1, '2026-11-20', 'ACU-001', '2027-11-20', 0, 1000);
+UPDATE insumos SET quantidade_atual = 1000 WHERE id = 2;
+
+-- Saida Acucar
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, saldo_anterior, saldo_atual)
+VALUES (2, 'SAIDA', 200, 1, 2, '2026-11-22', 1000, 800);
+UPDATE insumos SET quantidade_atual = 800 WHERE id = 2;
+
+-- Entrada Concentrado de laranja
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, lote, validade, saldo_anterior, saldo_atual)
+VALUES (3, 'ENTRADA', 500, NULL, 2, '2026-11-20', 'LAR-001', '2027-05-20', 0, 500);
+UPDATE insumos SET quantidade_atual = 500 WHERE id = 3;
+
+-- Saida Concentrado de laranja
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, saldo_anterior, saldo_atual)
+VALUES (3, 'SAIDA', 100, 1, 2, '2026-11-22', 500, 400);
+UPDATE insumos SET quantidade_atual = 400 WHERE id = 3;
+
+-- Entrada Latas
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, lote, validade, saldo_anterior, saldo_atual)
+VALUES (4, 'ENTRADA', 8000, NULL, 1, '2026-11-21', 'LAT-001', '2028-11-21', 0, 8000);
+UPDATE insumos SET quantidade_atual = 8000 WHERE id = 4;
+
+-- Saida Latas
+INSERT INTO movimentacoes (insumo_id, tipo, quantidade, setor_id, usuario_id, data_movimentacao, saldo_anterior, saldo_atual)
+VALUES (4, 'SAIDA', 1000, 2, 1, '2026-11-22', 8000, 7000);
+UPDATE insumos SET quantidade_atual = 7000 WHERE id = 4;
