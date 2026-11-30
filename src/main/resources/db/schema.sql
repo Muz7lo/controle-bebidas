@@ -1,6 +1,10 @@
 -- Schema do banco de dados industria_bebidas
 -- Alinhado com as entidades JPA do projeto (nomes de tabela no plural)
 
+-- Cria o banco (compatível com XAMPP: root sem senha)
+CREATE DATABASE IF NOT EXISTS industria_bebidas;
+USE industria_bebidas;
+
 CREATE TABLE IF NOT EXISTS usuarios (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
