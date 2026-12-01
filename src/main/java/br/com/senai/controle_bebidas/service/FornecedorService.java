@@ -75,12 +75,8 @@ public class FornecedorService {
     @Transactional
     public void excluir(Long id) {
         Fornecedor fornecedor = buscarEntidade(id);
-        if (insumoRepository.existsByFornecedorId(id)) {
-            fornecedor.setAtivo(false);
-            fornecedorRepository.save(fornecedor);
-        } else {
-            fornecedorRepository.delete(fornecedor);
-        }
+        fornecedor.setAtivo(false);
+        fornecedorRepository.save(fornecedor);
     }
 
     public Fornecedor buscarEntidade(Long id) {
