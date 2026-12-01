@@ -1,12 +1,12 @@
 -- Seed: dados iniciais do banco industria_bebidas
--- IDEMPOTENTE: pode ser executado mais de uma vez (spring.sql.init.mode=always)
--- sem duplicar ou quebrar os dados.
--- - usuarios, setores, fornecedores e insumos usam INSERT IGNORE.
+-- IDEMPOTENTE: o schema.sql recria as tabelas do zero a cada inicializacao
+-- (DROP TABLE IF EXISTS + CREATE TABLE), portanto os inserts aqui sao diretos.
+-- - usuarios, setores, fornecedores e insumos usam INSERT direto.
 -- - movimentacoes usam INSERT ... WHERE NOT EXISTS para nao reinserir
 --   registros ja existentes a cada reinicializacao da aplicacao.
 
 -- 1. USUARIOS
-INSERT IGNORE INTO usuarios (nome, login, senha, ativo) VALUES
+INSERT INTO usuarios (nome, login, senha, ativo) VALUES
 ('Joao Silva', 'joao.silva', 'HASH_BCRYPT_PENDENTE_1', TRUE),
 ('Maria Santos', 'maria.santos', 'HASH_BCRYPT_PENDENTE_2', TRUE),
 ('Pedro Oliveira', 'pedro.oliveira', 'HASH_BCRYPT_PENDENTE_3', TRUE),
@@ -14,21 +14,21 @@ INSERT IGNORE INTO usuarios (nome, login, senha, ativo) VALUES
 ('Matheu Murilo', 'matcheus.murilo', 'HASH_BCRYPT_PENDENTE_6', TRUE);
 
 -- 2. SETORES
-INSERT IGNORE INTO setores (nome, descricao, ativo) VALUES
+INSERT INTO setores (nome, descricao, ativo) VALUES
 ('Producao', 'Fabricacao de bebidas', TRUE),
 ('Envase', 'Envase e acondicionamento de bebidas', TRUE),
 ('Expedicao', 'Separacao e distribuicao de produtos', TRUE),
 ('Almoxarifado', 'Controle e armazenamento de insumos', TRUE);
 
 -- 3. FORNECEDORES
-INSERT IGNORE INTO fornecedores (nome, cnpj, telefone, ativo) VALUES
+INSERT INTO fornecedores (nome, cnpj, telefone, ativo) VALUES
 ('Embalagens Brasil Ltda', '12345678000190', '71999999999', TRUE),
 ('Acucareira Nacional Ltda', '23456789000101', '71988888888', TRUE),
 ('Concentrados Tropicais Ltda', '34567890000112', '71977777777', TRUE),
 ('Latas e Tampas Brasil Ltda', '45678901000123', '71966666666', TRUE);
 
 -- 4. INSUMOS
-INSERT IGNORE INTO insumos (nome, unidade_medida, quantidade_atual, estoque_minimo, fornecedor_id, ativo) VALUES
+INSERT INTO insumos (nome, unidade_medida, quantidade_atual, estoque_minimo, fornecedor_id, ativo) VALUES
 ('Garrafa PET 2L', 'UN', 0, 500, 1, TRUE),
 ('Acucar refinado', 'KG', 0, 200, 2, TRUE),
 ('Concentrado de laranja', 'L', 0, 100, 3, TRUE),
