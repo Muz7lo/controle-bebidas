@@ -1,0 +1,17 @@
+﻿EXECUCAO DA SUITE DE TESTES - CONTROLE DE BEBIDAS
+Data: 2026-12-03
+Comando: mvnw.cmd test
+Ambiente: Windows 10 / JDK 25.0.1 / Maven 3.10.1 / Spring Boot 4.2.0
+Banco dos testes: H2 2.5.252 (perfil test, em memoria)
+
+RESULTADO POR CLASSE
+ApiContratoIntegrationTest ............... 23 testes, 0 falhas, 0 erros, 0 ignorados
+ControleBebidasApplicationTests ..........  1 teste,  0 falhas, 0 erros, 0 ignorados
+MovimentacaoRollbackIntegrationTest ......  1 teste,  0 falhas, 0 erros, 0 ignorados
+
+TOTAL: 25 testes, 0 falhas, 0 erros, 0 ignorados
+RESULTADO: BUILD SUCCESS
+
+EVIDENCIAS
+- mvn_test.log (saida completa do Maven)
+- surefire-reports/*.txt e *.xml (relatorios detalhados)

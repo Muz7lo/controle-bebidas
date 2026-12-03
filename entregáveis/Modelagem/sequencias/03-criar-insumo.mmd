@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant F as Filtro JWT
+    participant Ctl as InsumoController
+    participant S as InsumoService
+    participant V as Validacao
+    participant FR as FornecedorRepository
+    participant IR as InsumoRepository
+    participant DB as Banco de Dados
+
+    C->>F: POST /api/insumos + Bearer token
+    F->>F: valida token e usuário ativo
+    F->>Ctl: requisição autenticada
+    Ctl->>S: criar(InsumoRequestDTO)
+    S->>V: textoObrigatorio / naoNegativo / validarEstoqueMinimo
+    V-->>S: ok ou ApiException 400
+    S->>FR: findById(fornecedorId)
+    FR->>DB: SELECT * FROM fornecedores WHERE id = ?
+    DB-->>FR: fornecedor
+    FR-->>S: Optional<Fornecedor>
+
+    alt Fornecedor inexistente
+        S-->>Ctl: ApiException 404 "Fornecedor não encontrado"
+        Ctl-->>C: 404 {status, mensagem, timestamp}
+    else Fornecedor inativo
+        S-->>Ctl: ApiException 409 "Fornecedor inativo"
+        Ctl-->>C: 409 {status, mensagem, timestamp}
+    else Fornecedor ativo
+        Note over S: quantidadeAtual = 0 e ativo = true
+        S->>IR: save(insumo)
+        IR->>DB: INSERT INTO insumos (...)
+        DB-->>IR: id gerado
+        IR-->>S: insumo salvo
+        S-->>Ctl: InsumoResponseDTO
+        Ctl-->>C: 201 {id, nome, quantidadeAtual: 0, ...}
+    end

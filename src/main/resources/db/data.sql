@@ -6,12 +6,13 @@
 --   registros ja existentes a cada reinicializacao da aplicacao.
 
 -- 1. USUARIOS
+-- Senha de todos os usuarios de demonstracao: Senha123
 INSERT INTO usuarios (nome, login, senha, ativo) VALUES
-('Joao Silva', 'joao.silva', 'HASH_BCRYPT_PENDENTE_1', TRUE),
-('Maria Santos', 'maria.santos', 'HASH_BCRYPT_PENDENTE_2', TRUE),
-('Pedro Oliveira', 'pedro.oliveira', 'HASH_BCRYPT_PENDENTE_3', TRUE),
-('Ricardo Santos', 'ricardo.santos', 'HASH_BCRYPT_PENDENTE_4', TRUE),
-('Matheu Murilo', 'matcheus.murilo', 'HASH_BCRYPT_PENDENTE_6', TRUE);
+('Joao Silva', 'joao.silva', '$2a$10$Qj2EmGCSDPUMRT3O/RpgguMkr9mDCoHj/ynfKk8VLZ1U1ZOQdWp.i', TRUE),
+('Maria Santos', 'maria.santos', '$2a$10$dEZIDNDRwSSWBiga4F3ieuo4rCFqQY0BREpu3CcR3PDuW4V3xNXbe', TRUE),
+('Pedro Oliveira', 'pedro.oliveira', '$2a$10$rucR7OHB6gRgYtg8EvmHyeEwYtRFF828MWSGDh/Eur6c6mpiCyNFu', TRUE),
+('Ricardo Santos', 'ricardo.santos', '$2a$10$ZuMGfUKreBNEFkV8WQRMvu/vbwKqYp3JqPtPZHsJ26kQCqJocHR6a', TRUE),
+('Matheus Murilo', 'matheus.murilo', '$2a$10$98noWvRDMjU48/2vwE7fGumEfY7QFMVttDtawsBtdGOkjRn2w72PS', TRUE);
 
 -- 2. SETORES
 INSERT INTO setores (nome, descricao, ativo) VALUES

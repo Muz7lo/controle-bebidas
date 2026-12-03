@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant Ctl as AuthController
+    participant S as AuthService
+    participant UR as UsuarioRepository
+    participant PE as PasswordEncoder
+    participant JWT as JwtService
+    participant DB as Banco de Dados
+
+    C->>Ctl: POST /api/auth/login {login, senha}
+    Note over Ctl: Rota pública (permitAll)
+    Ctl->>S: login(LoginRequestDTO)
+    S->>UR: findByLogin(login)
+    UR->>DB: SELECT * FROM usuarios WHERE login = ?
+    DB-->>UR: usuário ou vazio
+    UR-->>S: Optional<Usuario>
+
+    alt Usuário inexistente, inativo ou senha inválida
+        S-->>Ctl: ApiException 401 "Credenciais inválidas"
+        Ctl-->>C: 401 {status, mensagem, timestamp}
+    else Credenciais válidas
+        S->>PE: matches(senha, hash)
+        PE-->>S: true
+        S->>JWT: gerarToken(usuario)
+        JWT-->>S: token assinado (expira em 3600 s)
+        S-->>Ctl: TokenResponseDTO
+        Ctl-->>C: 200 {token, tipo: "Bearer", expiraEm: 3600}
+    end

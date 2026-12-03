@@ -1,0 +1,36 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant Ctl as UsuarioController
+    participant S as UsuarioService
+    participant V as Validacao
+    participant UR as UsuarioRepository
+    participant PE as PasswordEncoder
+    participant DB as Banco de Dados
+
+    C->>Ctl: POST /api/usuarios {nome, login, senha}
+    Note over Ctl: Rota pública (permitAll)
+    Ctl->>S: cadastrar(UsuarioCadastroDTO)
+    S->>V: textoObrigatorio(nome, login, senha)
+    V-->>S: ok ou ApiException 400
+
+    alt Senha com menos de 8 caracteres
+        S-->>Ctl: ApiException 400 "A senha deve ter no mínimo 8 caracteres"
+        Ctl-->>C: 400 {status, mensagem, timestamp}
+    else Login já cadastrado
+        S->>UR: existsByLogin(login)
+        UR->>DB: SELECT 1 FROM usuarios WHERE login = ?
+        DB-->>UR: true
+        UR-->>S: true
+        S-->>Ctl: ApiException 409 "Login já cadastrado"
+        Ctl-->>C: 409 {status, mensagem, timestamp}
+    else Dados válidos
+        S->>PE: encode(senha)
+        PE-->>S: hash BCrypt
+        S->>UR: save(usuario)
+        UR->>DB: INSERT INTO usuarios (...)
+        DB-->>UR: id gerado
+        UR-->>S: usuario salvo
+        S-->>Ctl: UsuarioResponseDTO (sem senha)
+        Ctl-->>C: 201 {id, nome, login, ativo}
+    end

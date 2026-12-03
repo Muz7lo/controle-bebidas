@@ -1,0 +1,63 @@
+@startuml
+hide circle
+skinparam linetype ortho
+
+entity "usuarios" as usuarios {
+  * id : BIGINT <<PK>>
+  --
+  nome : VARCHAR(100)
+  login : VARCHAR(50) <<UK>>
+  senha : VARCHAR(255)
+  ativo : BOOLEAN
+}
+
+entity "setores" as setores {
+  * id : BIGINT <<PK>>
+  --
+  nome : VARCHAR(100)
+  descricao : VARCHAR(255)
+  ativo : BOOLEAN
+}
+
+entity "fornecedores" as fornecedores {
+  * id : BIGINT <<PK>>
+  --
+  nome : VARCHAR(150)
+  cnpj : VARCHAR(14) <<UK>>
+  telefone : VARCHAR(20)
+  ativo : BOOLEAN
+}
+
+entity "insumos" as insumos {
+  * id : BIGINT <<PK>>
+  --
+  nome : VARCHAR(150)
+  unidade_medida : VARCHAR(2)
+  quantidade_atual : DECIMAL(12,3)
+  estoque_minimo : DECIMAL(12,3)
+  fornecedor_id : BIGINT <<FK>>
+  ativo : BOOLEAN
+}
+
+entity "movimentacoes" as movimentacoes {
+  * id : BIGINT <<PK>>
+  --
+  insumo_id : BIGINT <<FK>>
+  tipo : VARCHAR(10)
+  quantidade : DECIMAL(12,3)
+  setor_id : BIGINT <<FK>>
+  usuario_id : BIGINT <<FK>>
+  data_movimentacao : DATE
+  data_registro : TIMESTAMP
+  lote : VARCHAR(50)
+  validade : DATE
+  saldo_anterior : DECIMAL(12,3)
+  saldo_atual : DECIMAL(12,3)
+}
+
+fornecedores ||--o{ insumos
+insumos ||--o{ movimentacoes
+usuarios ||--o{ movimentacoes
+setores ||--o{ movimentacoes
+
+@enduml

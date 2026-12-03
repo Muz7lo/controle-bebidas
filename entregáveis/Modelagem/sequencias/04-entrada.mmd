@@ -1,0 +1,47 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant F as Filtro JWT
+    participant Ctl as MovimentacaoController
+    participant S as MovimentacaoService
+    participant V as Validacao
+    participant IR as InsumoRepository
+    participant MR as MovimentacaoRepository
+    participant DB as Banco de Dados
+
+    C->>F: POST /api/movimentacoes (tipo = ENTRADA)
+    F->>F: valida token e usuário ativo
+    F->>Ctl: requisição autenticada
+    Ctl->>S: registrar(dto, usuarioDoToken)
+    Note over S: @Transactional inicia
+
+    S->>V: objetoObrigatorio(insumoId, tipo, quantidade, data)
+    V-->>S: ok ou ApiException 400
+    alt Data futura
+        S-->>Ctl: ApiException 400 "A data da movimentação não pode ser futura"
+        Ctl-->>C: 400 {status, mensagem, timestamp}
+    else Data válida
+        S->>IR: findByIdForUpdate(insumoId)
+        IR->>DB: SELECT ... FOR UPDATE
+        DB-->>IR: insumo bloqueado
+        IR-->>S: Optional<Insumo>
+
+        alt Insumo inativo
+            S-->>Ctl: ApiException 409 "Insumo inativo"
+            Ctl-->>C: 409 {status, mensagem, timestamp}
+        else Insumo ativo
+            S->>V: validarQuantidade(quantidade, unidade)
+            V-->>S: ok ou ApiException 400
+            Note over S: ENTRADA não exige setor
+            S->>S: saldoAtual = saldoAnterior + quantidade
+            S->>IR: save(insumo)
+            IR->>DB: UPDATE insumos SET quantidade_atual = ?
+            S->>MR: save(movimentacao)
+            MR->>DB: INSERT INTO movimentacoes (...)
+            DB-->>MR: id gerado
+            MR-->>S: movimentacao salva
+            Note over S: commit da transação
+            S-->>Ctl: MovimentacaoResponseDTO
+            Ctl-->>C: 201 {saldoAnterior, saldoAtual, dataRegistro, ...}
+        end
+    end

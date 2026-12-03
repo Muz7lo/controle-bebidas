@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant F as Filtro JWT
+    participant Ctl as AlertaController
+    participant S as AlertaService
+    participant IR as InsumoRepository
+    participant DB as Banco de Dados
+
+    C->>F: GET /api/alertas/estoque + Bearer token
+    F->>Ctl: requisição autenticada
+    Ctl->>S: listarEstoqueCritico()
+    S->>IR: buscarInsumosComEstoqueCritico()
+    IR->>DB: SELECT ... WHERE quantidade_atual <= estoque_minimo AND ativo = true ORDER BY nome
+    DB-->>IR: lista de insumos críticos
+    IR-->>S: List<Insumo>
+    S->>S: monta AlertaResponseDTO com situacao = CRITICO
+    S-->>Ctl: List<AlertaResponseDTO>
+    Ctl-->>C: 200 [ {insumoId, nome, quantidadeAtual, estoqueMinimo, situacao} ]
+    Note over C: Se não houver críticos, retorna []

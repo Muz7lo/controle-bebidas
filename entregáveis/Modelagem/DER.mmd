@@ -1,0 +1,53 @@
+erDiagram
+    USUARIOS ||--o{ MOVIMENTACOES : "registra"
+    SETORES  ||--o{ MOVIMENTACOES : "solicita"
+    FORNECEDORES ||--o{ INSUMOS : "fornece"
+    INSUMOS  ||--o{ MOVIMENTACOES : "movimenta"
+
+    USUARIOS {
+        BIGINT id PK
+        VARCHAR nome
+        VARCHAR login UK
+        VARCHAR senha
+        BOOLEAN ativo
+    }
+
+    SETORES {
+        BIGINT id PK
+        VARCHAR nome
+        VARCHAR descricao
+        BOOLEAN ativo
+    }
+
+    FORNECEDORES {
+        BIGINT id PK
+        VARCHAR nome
+        VARCHAR cnpj UK
+        VARCHAR telefone
+        BOOLEAN ativo
+    }
+
+    INSUMOS {
+        BIGINT id PK
+        VARCHAR nome
+        VARCHAR unidade_medida
+        DECIMAL quantidade_atual
+        DECIMAL estoque_minimo
+        BIGINT fornecedor_id FK
+        BOOLEAN ativo
+    }
+
+    MOVIMENTACOES {
+        BIGINT id PK
+        BIGINT insumo_id FK
+        VARCHAR tipo
+        DECIMAL quantidade
+        BIGINT setor_id FK
+        BIGINT usuario_id FK
+        DATE data_movimentacao
+        TIMESTAMP data_registro
+        VARCHAR lote
+        DATE validade
+        DECIMAL saldo_anterior
+        DECIMAL saldo_atual
+    }

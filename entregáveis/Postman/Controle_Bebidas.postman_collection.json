@@ -1,0 +1,1125 @@
+{
+  "info": {
+    "name": "Controle de Bebidas - API REST (26 operacoes)",
+    "description": "Colecao Postman do Projeto Integrador Industria de Bebidas. Execute na ordem das pastas: os scripts salvam token e IDs nas variaveis da colecao. Requisitos: API em http://localhost:8080, banco MySQL com carga inicial e usuario admin/admin123. As requisicoes 12a/12b, 17a/17b, 22a/22b criam registros descartaveis para demonstrar exclusao definitiva. A pasta 07 e opcional e demonstra inativacao logica de registros com vinculos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const d = new Date();",
+          "d.setDate(d.getDate() - 1);",
+          "const iso = new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);",
+          "pm.collectionVariables.set('dataOperacional', iso);"
+        ]
+      }
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "dataOperacional",
+      "value": "2026-11-05",
+      "type": "string"
+    },
+    {
+      "key": "loginNovo",
+      "value": "ana.souza",
+      "type": "string"
+    },
+    {
+      "key": "usuarioId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nomeSetor",
+      "value": "Envase",
+      "type": "string"
+    },
+    {
+      "key": "setorId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nomeSetorDescarte",
+      "value": "Descarte",
+      "type": "string"
+    },
+    {
+      "key": "setorDescarteId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nomeFornecedor",
+      "value": "Embalagens Brasil",
+      "type": "string"
+    },
+    {
+      "key": "cnpjNovo",
+      "value": "12345678000190",
+      "type": "string"
+    },
+    {
+      "key": "fornecedorId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nomeFornecedorDescarte",
+      "value": "Descarte",
+      "type": "string"
+    },
+    {
+      "key": "cnpjDescarte",
+      "value": "98765432000199",
+      "type": "string"
+    },
+    {
+      "key": "fornecedorDescarteId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nomeInsumo",
+      "value": "Garrafa PET 2L",
+      "type": "string"
+    },
+    {
+      "key": "insumoId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nomeInsumoDescarte",
+      "value": "Descarte",
+      "type": "string"
+    },
+    {
+      "key": "insumoDescarteId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "movimentacaoId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "movimentacaoSaidaId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Autenticacao e Usuarios",
+      "item": [
+        {
+          "name": "01 - POST /api/usuarios (cadastro publico)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios",
+            "description": "Cadastro publico. Nome, login e senha obrigatorios; senha minima de 8 caracteres; login unico; a resposta nao traz senha.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Souza\",\n  \"login\": \"{{loginNovo}}\",\n  \"senha\": \"Senha123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('loginNovo', 'ana.' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('usuarioId', pm.response.json().id);",
+                  "pm.test('Resposta sem senha', function () { pm.expect(pm.response.json()).to.not.have.property('senha'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - POST /api/auth/login (publico)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Login publico. Retorna JWT com expiracao de 3600 segundos. O script salva o token na variavel {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"admin\",\n  \"senha\": \"admin123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('token', pm.response.json().token);",
+                  "pm.test('Tipo Bearer', function () { pm.expect(pm.response.json().tipo).to.eql('Bearer'); });",
+                  "pm.test('Expira em 3600', function () { pm.expect(pm.response.json().expiraEm).to.eql(3600); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - GET /api/usuarios/me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/usuarios/me",
+            "description": "Identidade obtida do JWT, nunca de um ID enviado pelo cliente."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Usuario autenticado e admin', function () { pm.expect(pm.response.json().login).to.eql('admin'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - GET /api/usuarios (ativos por padrao)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/usuarios",
+            "description": "Listagem por id crescente, sem senhas. Aceita ?ativo=todos e ?ativo=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Lista sem senhas', function () { pm.expect(pm.response.json()[0]).to.not.have.property('senha'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - GET /api/usuarios/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/usuarios/{{usuarioId}}",
+            "description": "Consulta por ID, inclusive inativo. ID inexistente retorna 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - PUT /api/usuarios/{id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/{{usuarioId}}",
+            "description": "Atualiza nome, login e estado ativo. Nao altera senha; ativo=true reativa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Souza Atualizada\",\n  \"login\": \"{{loginNovo}}\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - DELETE /api/usuarios/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/usuarios/{{usuarioId}}",
+            "description": "Inativacao logica. Nao apaga historico e mantem o usuario consultavel."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Setores",
+      "item": [
+        {
+          "name": "08 - POST /api/setores",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/setores",
+            "description": "Cria setor ativo. Nome obrigatorio e unico entre setores ativos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeSetor}}\",\n  \"descricao\": \"Envase de bebidas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nomeSetor', 'Envase ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('setorId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - GET /api/setores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/setores",
+            "description": "Lista setores ativos por id crescente. Aceita ?ativo=todos e ?ativo=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - GET /api/setores/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/setores/{{setorId}}",
+            "description": "Consulta setor por ID, inclusive inativo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - PUT /api/setores/{id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/setores/{{setorId}}",
+            "description": "Atualiza e permite reativar o setor. O campo ativo e obrigatorio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeSetor}}\",\n  \"descricao\": \"Envase de bebidas - atualizado\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12a - POST /api/setores (setor descartavel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/setores",
+            "description": "Apoio para demonstrar a exclusao definitiva de um setor sem vinculos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeSetorDescarte}}\",\n  \"descricao\": \"Setor criado apenas para demonstrar exclusao sem vinculos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nomeSetorDescarte', 'Descarte ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('setorDescarteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12b - DELETE /api/setores/{id} (sem vinculos)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/setores/{{setorDescarteId}}",
+            "description": "Exclusao definitiva quando nao ha vinculos. Retorna 204 sem corpo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Fornecedores",
+      "item": [
+        {
+          "name": "13 - POST /api/fornecedores",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/fornecedores",
+            "description": "Nome e CNPJ obrigatorios; CNPJ com 14 digitos e unico; telefone opcional.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeFornecedor}}\",\n  \"cnpj\": \"{{cnpjNovo}}\",\n  \"telefone\": \"71999999999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nomeFornecedor', 'Embalagens ' + Date.now());",
+                  "pm.collectionVariables.set('cnpjNovo', Array.from({length:14}, () => Math.floor(Math.random()*10)).join(''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('fornecedorId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - GET /api/fornecedores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/fornecedores",
+            "description": "Lista fornecedores ativos por id crescente."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 - GET /api/fornecedores/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/fornecedores/{{fornecedorId}}",
+            "description": "Consulta fornecedor por ID, inclusive inativo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 - PUT /api/fornecedores/{id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/fornecedores/{{fornecedorId}}",
+            "description": "Atualiza ou reativa o fornecedor. CNPJ unico.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeFornecedor}}\",\n  \"cnpj\": \"{{cnpjNovo}}\",\n  \"telefone\": \"71988888888\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17a - POST /api/fornecedores (fornecedor descartavel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/fornecedores",
+            "description": "Apoio para demonstrar a exclusao definitiva de um fornecedor sem vinculos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeFornecedorDescarte}}\",\n  \"cnpj\": \"{{cnpjDescarte}}\",\n  \"telefone\": \"71977777777\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nomeFornecedorDescarte', 'Descarte ' + Date.now());",
+                  "pm.collectionVariables.set('cnpjDescarte', Array.from({length:14}, () => Math.floor(Math.random()*10)).join(''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('fornecedorDescarteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17b - DELETE /api/fornecedores/{id} (sem vinculos)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/fornecedores/{{fornecedorDescarteId}}",
+            "description": "Exclusao definitiva quando nao ha vinculos. Retorna 204 sem corpo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Insumos",
+      "item": [
+        {
+          "name": "18 - POST /api/insumos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/insumos",
+            "description": "Cria insumo com saldo inicial zero. Fornecedor deve estar ativo. Nao recebe quantidadeAtual.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeInsumo}}\",\n  \"unidadeMedida\": \"UN\",\n  \"estoqueMinimo\": 500,\n  \"fornecedorId\": {{fornecedorId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nomeInsumo', 'Garrafa PET ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('insumoId', pm.response.json().id);",
+                  "pm.test('Saldo inicial zero', function () { pm.expect(pm.response.json().quantidadeAtual).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 - GET /api/insumos (pesquisa e ordenacao)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/insumos?nome=garrafa",
+            "description": "Busca parcial por nome, sem distincao de maiusculas, em ordem alfabetica. Aceita ?ativo=todos e ?ativo=false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Array JSON', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 - GET /api/insumos/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/insumos/{{insumoId}}",
+            "description": "Consulta insumo por ID, inclusive inativo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 - PUT /api/insumos/{id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/insumos/{{insumoId}}",
+            "description": "Atualiza cadastro sem modificar saldo. Unidade imutavel apos existir movimentacao. Reativacao admitida.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeInsumo}}\",\n  \"unidadeMedida\": \"UN\",\n  \"estoqueMinimo\": 600,\n  \"fornecedorId\": {{fornecedorId}},\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22a - POST /api/insumos (insumo descartavel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/insumos",
+            "description": "Apoio para demonstrar a exclusao definitiva de um insumo sem movimentacoes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeInsumoDescarte}}\",\n  \"unidadeMedida\": \"UN\",\n  \"estoqueMinimo\": 0,\n  \"fornecedorId\": {{fornecedorId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nomeInsumoDescarte', 'Descarte ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('insumoDescarteId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22b - DELETE /api/insumos/{id} (sem movimentacoes)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/insumos/{{insumoDescarteId}}",
+            "description": "Exclusao definitiva quando nao ha movimentacoes. Retorna 204 sem corpo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Movimentacoes",
+      "item": [
+        {
+          "name": "23 - POST /api/movimentacoes (ENTRADA)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/movimentacoes",
+            "description": "Entrada aumenta o saldo. Lote e validade opcionais. Usuario vem do JWT. Data nao futura. Saldo e historico transacionais.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"insumoId\": {{insumoId}},\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 1000,\n  \"dataMovimentacao\": \"{{dataOperacional}}\",\n  \"lote\": \"PET-001\",\n  \"validade\": \"2027-12-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('movimentacaoId', pm.response.json().id);",
+                  "pm.test('Saldo atualizado', function () { pm.expect(pm.response.json().saldoAtual).to.be.above(pm.response.json().saldoAnterior); });",
+                  "pm.test('Lote preservado', function () { pm.expect(pm.response.json().lote).to.eql('PET-001'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 - POST /api/movimentacoes (SAIDA)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/movimentacoes",
+            "description": "Saida diminui o saldo, exige setor ativo e nao aceita lote/validade. Saldo insuficiente retorna 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"insumoId\": {{insumoId}},\n  \"tipo\": \"SAIDA\",\n  \"quantidade\": 300,\n  \"setorId\": {{setorId}},\n  \"dataMovimentacao\": \"{{dataOperacional}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('movimentacaoSaidaId', pm.response.json().id);",
+                  "pm.test('Saldo diminuido', function () { pm.expect(pm.response.json().saldoAtual).to.be.below(pm.response.json().saldoAnterior); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 - GET /api/movimentacoes (filtros)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/movimentacoes?insumoId={{insumoId}}&tipo=SAIDA",
+            "description": "Historico ordenado por dataRegistro desc e id desc. Filtros: insumoId, setorId, usuarioId, tipo, dataInicio, dataFim."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Array JSON', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 - GET /api/movimentacoes/{id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/movimentacoes/{{movimentacaoId}}",
+            "description": "Consulta movimentacao individual. Nao existem operacoes de alteracao ou exclusao."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Alertas",
+      "item": [
+        {
+          "name": "27 - GET /api/alertas/estoque",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/alertas/estoque",
+            "description": "Lista insumos ativos com quantidadeAtual <= estoqueMinimo, por nome ascendente e situacao CRITICO. Retorna [] quando nao ha criticos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Array JSON', function () { pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test('Situacao CRITICO', function () { const a = pm.response.json(); if (a.length > 0) { pm.expect(a[0].situacao).to.eql('CRITICO'); } });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Exclusao com vinculos (opcional)",
+      "item": [
+        {
+          "name": "28 - DELETE /api/insumos/{id} (com historico)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/insumos/{{insumoId}}",
+            "description": "Inativacao logica: o insumo possui movimentacoes, portanto o historico e preservado e ativo passa a false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 - DELETE /api/fornecedores/{id} (com insumo)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/fornecedores/{{fornecedorId}}",
+            "description": "Inativacao logica: o fornecedor possui insumos vinculados."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 - DELETE /api/setores/{id} (com movimentacao)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/setores/{{setorId}}",
+            "description": "Inativacao logica: o setor possui movimentacoes vinculadas."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

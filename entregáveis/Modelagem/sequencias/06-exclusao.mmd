@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant F as Filtro JWT
+    participant Ctl as InsumoController
+    participant S as InsumoService
+    participant IR as InsumoRepository
+    participant MR as MovimentacaoRepository
+    participant DB as Banco de Dados
+
+    C->>F: DELETE /api/insumos/{id} + Bearer token
+    F->>Ctl: requisição autenticada
+    Ctl->>S: excluir(id)
+    S->>IR: findById(id)
+    IR->>DB: SELECT * FROM insumos WHERE id = ?
+    DB-->>IR: insumo
+    IR-->>S: Optional<Insumo>
+
+    alt Insumo inexistente
+        S-->>Ctl: ApiException 404 "Insumo não encontrado"
+        Ctl-->>C: 404
+    else Insumo existe
+        S->>MR: existsByInsumoId(id)
+        MR->>DB: SELECT 1 FROM movimentacoes WHERE insumo_id = ?
+        DB-->>MR: true/false
+        MR-->>S: boolean
+
+        alt Possui movimentações (vínculo)
+            Note over S: Exclusão lógica (preserva histórico)
+            S->>IR: save(insumo com ativo = false)
+            IR->>DB: UPDATE insumos SET ativo = false
+            S-->>Ctl: void
+            Ctl-->>C: 204 No Content (inativado)
+        else Sem vínculos
+            Note over S: Exclusão física
+            S->>IR: delete(insumo)
+            IR->>DB: DELETE FROM insumos WHERE id = ?
+            S-->>Ctl: void
+            Ctl-->>C: 204 No Content (excluído)
+        end
+    end

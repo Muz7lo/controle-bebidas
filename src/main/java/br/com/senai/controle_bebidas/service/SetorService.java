@@ -70,8 +70,13 @@ public class SetorService {
     @Transactional
     public void excluir(Long id) {
         Setor setor = buscarEntidade(id);
-        setor.setAtivo(false);
-        setorRepository.save(setor);
+        if (movimentacaoRepository.existsBySetorId(id)) {
+            // Exclusao logica: preserva o historico de movimentacoes do setor.
+            setor.setAtivo(false);
+            setorRepository.save(setor);
+        } else {
+            setorRepository.delete(setor);
+        }
     }
 
     public Setor buscarEntidade(Long id) {

@@ -1,0 +1,67 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant F as Filtro JWT
+    participant Ctl as MovimentacaoController
+    participant S as MovimentacaoService
+    participant V as Validacao
+    participant IR as InsumoRepository
+    participant SR as SetorRepository
+    participant MR as MovimentacaoRepository
+    participant DB as Banco de Dados
+
+    C->>F: POST /api/movimentacoes (tipo = SAIDA)
+    F->>F: valida token e usuário ativo
+    F->>Ctl: requisição autenticada
+    Ctl->>S: registrar(dto, usuarioDoToken)
+    Note over S: @Transactional inicia
+
+    S->>IR: findByIdForUpdate(insumoId)
+    IR->>DB: SELECT ... FOR UPDATE
+    DB-->>IR: insumo bloqueado
+    IR-->>S: Optional<Insumo>
+
+    alt Insumo inativo
+        S-->>Ctl: ApiException 409 "Insumo inativo"
+        Ctl-->>C: 409
+    else Insumo ativo
+        S->>V: validarQuantidade(quantidade, unidade)
+        V-->>S: ok ou ApiException 400
+
+        alt setorId ausente
+            S-->>Ctl: ApiException 400 "O campo setorId é obrigatório para saída"
+            Ctl-->>C: 400
+        else lote ou validade informados
+            S-->>Ctl: ApiException 400 "Saída não permite lote ou validade"
+            Ctl-->>C: 400
+        else Dados válidos
+            S->>SR: findById(setorId)
+            SR->>DB: SELECT * FROM setores WHERE id = ?
+            DB-->>SR: setor
+            SR-->>S: Optional<Setor>
+
+            alt Setor inexistente
+                S-->>Ctl: ApiException 404 "Setor não encontrado"
+                Ctl-->>C: 404
+            else Setor inativo
+                S-->>Ctl: ApiException 409 "Setor inativo"
+                Ctl-->>C: 409
+            else Setor ativo
+                S->>S: saldoAtual = saldoAnterior - quantidade
+
+                alt saldoAtual < 0
+                    S-->>Ctl: ApiException 409 "Quantidade solicitada superior ao estoque disponível"
+                    Ctl-->>C: 409
+                else Saldo suficiente
+                    S->>IR: save(insumo)
+                    IR->>DB: UPDATE insumos SET quantidade_atual = ?
+                    S->>MR: save(movimentacao)
+                    MR->>DB: INSERT INTO movimentacoes (...)
+                    DB-->>MR: id gerado
+                    Note over S: commit da transação
+                    S-->>Ctl: MovimentacaoResponseDTO
+                    Ctl-->>C: 201 {saldoAnterior, saldoAtual, setorId, ...}
+                end
+            end
+        end
+    end
