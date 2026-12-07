@@ -16,16 +16,22 @@ mvnw.cmd spring-boot:run
 
 A API sobe em `http://localhost:8080/api`.
 
-Por padrão usa H2 em arquivo (`./data/controle-bebidas`), sem instalação extra. Para usar MySQL,
-defina as variáveis de ambiente antes de iniciar:
+Por padrão conecta ao MySQL/MariaDB do XAMPP em `localhost:3306/industria_bebidas` (usuário `root`,
+sem senha). O banco é criado pelo `CREATE DATABASE` do script `schema.sql`. Para outra instalação,
+altere `spring.datasource.url`, `spring.datasource.username` e `spring.datasource.password` em
+`src/main/resources/application.properties`.
 
-```text
-DB_URL=jdbc:mysql://localhost:3306/controle_bebidas?createDatabaseIfNotExist=true&serverTimezone=America/Bahia
-DB_USER=root
-DB_PASSWORD=sua_senha
-```
+O schema e os dados de demonstração ficam em `src/main/resources/db/` e são aplicados na
+inicialização. **Atenção:** o `schema.sql` atual recria as tabelas com `DROP TABLE` a cada
+inicialização, portanto os dados voltam ao estado do seed quando a API reinicia. Consulte
+`entregaveis/PENDENCIAS.md` para o alinhamento pendente.
 
-O esquema é criado/atualizado pelo Hibernate (`ddl-auto=update`).
+Para rodar os testes sem MySQL, copie `entregaveis/exemplos/application-test.properties` para
+`src/test/resources/application.properties` e execute `mvnw.cmd test`.
+
+Os usuários do seed (`joao.silva`, `maria.santos`, etc.) estão com hash placeholder no código atual
+e não autenticam. Use `admin` / `admin123`, criado pelo `DataLoader`, ou cadastre um usuário novo
+pela API.
 
 ## Autenticação
 
@@ -37,11 +43,11 @@ Exemplo:
 ```bash
 curl -X POST http://localhost:8080/api/usuarios \
   -H "Content-Type: application/json" \
-  -d '{"nome":"João Silva","login":"joao.silva","senha":"Senha123"}'
+  -d '{"nome":"João Exemplo","login":"joao.exemplo","senha":"Senha123"}'
 
 curl -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"login":"joao.silva","senha":"Senha123"}'
+  -d '{"login":"admin","senha":"admin123"}'
 ```
 
 ## Endpoints

@@ -51,7 +51,7 @@ public class InsumoController {
         return ResponseEntity.ok(insumoService.atualizar(id, dto));
     }
 
-    @PatchMapping("/{id}/inativar")
+    @DeleteMapping("/{id}/inativar")
     public ResponseEntity<Void> inativar(@PathVariable Long id) {
         insumoService.excluir(id);
         return ResponseEntity.noContent().build();
