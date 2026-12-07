@@ -41,7 +41,7 @@ public class FornecedorController {
         return ResponseEntity.ok(fornecedorService.atualizar(id, dto));
     }
 
-    @DeleteMapping("/{id}/inativar")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> inativar(@PathVariable Long id) {
         fornecedorService.excluir(id);
         return ResponseEntity.noContent().build();

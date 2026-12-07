@@ -41,7 +41,7 @@ public class SetorController {
         return ResponseEntity.ok(setorService.atualizar(id, dto));
     }
 
-    @DeleteMapping("/{id}/inativar")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> inativar(@PathVariable Long id) {
         setorService.excluir(id);
         return ResponseEntity.noContent().build();

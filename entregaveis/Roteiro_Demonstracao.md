@@ -83,8 +83,9 @@ validação retornam 400.”
 **Fala sugerida:** “O contrato pede exclusão definitiva apenas quando não há vínculos. Com histórico,
 o registro é inativado para preservar as referências (RN-08 e RN-09).”
 
-> Se o código ainda estiver com `PATCH /{id}/inativar`, faça o alinhamento para `DELETE` antes da
-> apresentação. A coleção Postman já usa o verbo do contrato.
+> Os endpoints de exclusão seguem o contrato (`DELETE /{id}`): usuários sempre são inativados;
+> setores, fornecedores e insumos são excluídos fisicamente quando não há vínculos e inativados
+> quando o histórico precisa ser preservado.
 
 ### 7. Encerramento técnico (2–3 min)
 

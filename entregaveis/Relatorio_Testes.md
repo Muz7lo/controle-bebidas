@@ -26,9 +26,9 @@ Contrato Técnico da API REST, com resultado esperado, resultado observado e evi
 - Preencha a coluna **Resultado observado** com o comportamento real e marque:
   `✅ atende`, `❌ falha` ou `⏳ pendente`.
 
-> **Atenção:** no estado atual do código os controllers expõem `PATCH /{id}/inativar`, mas o
-> contrato exige `DELETE /{id}`. Os casos que dependem de DELETE (operações 07, 12, 17 e 22 e o
-> CT16) só serão aprovados depois do alinhamento descrito em `PENDENCIAS.md`.
+> **Atenção:** os endpoints de exclusão seguem o contrato (`DELETE /{id}`). Usuários são sempre
+> inativados; setores, fornecedores e insumos são excluídos fisicamente quando não há vínculos e
+> inativados quando o histórico precisa ser preservado.
 
 ## 4. Casos mínimos de aceitação (CT01–CT22)
 

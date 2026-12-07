@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b7c1c0de-0001-4a2b-9c3d-000000000001",
     "name": "Controle de Bebidas — API REST (26 operações)",
-    "description": "Coleção com as 26 operações do Contrato Técnico da API REST — Indústria de Bebidas.\n\n**Base URL:** `http://localhost:8080/api`\n\n**Autenticação:** as requisições 01 (POST /usuarios) e 02 (POST /auth/login) são públicas. As demais usam `Authorization: Bearer {{token}}`; o token é gravado automaticamente pelo script da requisição 02.\n\n**Usuários de teste:** use `admin` / `admin123` (criado pelo DataLoader) ou cadastre um usuário na requisição 01. Os usuários do seed estão com hash placeholder no código atual.\n\n**Ordem sugerida:** 01 → 02 → cadastros (setores, fornecedores, insumos) → movimentações → consultas → PUT/DELETE. Para o CT16 (exclusão com histórico), execute as movimentações antes do DELETE de insumo.\n\n**Observação:** a pasta 5 possui dois POST /movimentacoes (ENTRADA e SAÍDA) porque o contrato usa o mesmo endpoint para os dois cenários; são 27 requisições para 26 operações.\n\n**Divergência atual do código:** os controllers respondem em `PATCH /{id}/inativar`; o contrato exige `DELETE /{id}`. A coleção segue o contrato.",
+    "description": "Coleção com as 26 operações do Contrato Técnico da API REST — Indústria de Bebidas.\n\n**Base URL:** `http://localhost:8080/api`\n\n**Autenticação:** as requisições 01 (POST /usuarios) e 02 (POST /auth/login) são públicas. As demais usam `Authorization: Bearer {{token}}`; o token é gravado automaticamente pelo script da requisição 02.\n\n**Usuários de teste:** use `admin` / `admin123` (criado pelo DataLoader) ou cadastre um usuário na requisição 01. Os usuários do seed estão com hash placeholder no código atual.\n\n**Ordem sugerida:** 01 → 02 → cadastros (setores, fornecedores, insumos) → movimentações → consultas → PUT/DELETE. Para o CT16 (exclusão com histórico), execute as movimentações antes do DELETE de insumo.\n\n**Observação:** a pasta 5 possui dois POST /movimentacoes (ENTRADA e SAÍDA) porque o contrato usa o mesmo endpoint para os dois cenários; são 27 requisições para 26 operações.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -365,7 +365,7 @@
                 "{{usuarioId}}"
               ]
             },
-            "description": "Inativação lógica: retorna 204 e mantém o usuário consultável com `ativo=false`. Faça um GET depois para registrar a evidência.\n\nObservação: no código atual o mapeamento é `PATCH /{id}/inativar`; o contrato exige DELETE."
+            "description": "Inativação lógica: retorna 204 e mantém o usuário consultável com `ativo=false`. Faça um GET depois para registrar a evidência."
           },
           "response": [],
           "event": [
@@ -561,7 +561,7 @@
                 "{{setorId}}"
               ]
             },
-            "description": "Retorna 204. Sem vínculos em movimentações: exclusão física (GET depois → 404). Com vínculos: inativação lógica (`ativo=false`).\n\nObservação: no código atual o mapeamento é `PATCH /{id}/inativar`."
+            "description": "Retorna 204. Sem vínculos em movimentações: exclusão física (GET depois → 404). Com vínculos: inativação lógica (`ativo=false`)."
           },
           "response": [],
           "event": [
@@ -767,7 +767,7 @@
                 "{{fornecedorId}}"
               ]
             },
-            "description": "Retorna 204. Sem insumos vinculados: exclusão física. Com insumos: preserva a referência e inativa logicamente.\n\nObservação: no código atual o mapeamento é `PATCH /{id}/inativar`."
+            "description": "Retorna 204. Sem insumos vinculados: exclusão física. Com insumos: preserva a referência e inativa logicamente."
           },
           "response": [],
           "event": [
@@ -968,7 +968,7 @@
                 "{{insumoExclusaoId}}"
               ]
             },
-            "description": "CT16 — Usa por padrão o insumo 1 do seed (`insumoExclusaoId`), que já possui histórico. Resultado esperado: 204, `ativo=false` e histórico preservado.\n\nPara testar exclusão física, aponte `insumoExclusaoId` para um insumo sem movimentações.\n\nObservação: no código atual o mapeamento é `PATCH /{id}/inativar`."
+            "description": "CT16 — Usa por padrão o insumo 1 do seed (`insumoExclusaoId`), que já possui histórico. Resultado esperado: 204, `ativo=false` e histórico preservado.\n\nPara testar exclusão física, aponte `insumoExclusaoId` para um insumo sem movimentações."
           },
           "response": [],
           "event": [

@@ -3,60 +3,28 @@
 > **Documento interno.** Não faz parte da entrega ao professor. Serve para controlar as diferenças
 > entre o código atual e o Contrato Técnico da API REST antes da demonstração.
 
-## Resumo
+## Já corrigido
+
+- Endpoints de exclusão alterados para `DELETE /{id}` (usuários, setores, fornecedores e insumos).
+- Exclusão física condicional implementada:
+  - usuários: sempre inativação lógica;
+  - setores, fornecedores e insumos: exclusão definitiva quando não há vínculos; inativação lógica
+    quando existe histórico/referência.
+- Cópia de `entregaveis/codigo fonte/` sincronizada com o código atual.
+
+## Resumo das pendências restantes
 
 | # | Pendência | Severidade | Impacto |
 | --- | --- | --- | --- |
-| 1 | `DELETE` do contrato implementado como `PATCH /{id}/inativar` | Alta | Operações 07, 12, 17 e 22 e CT16 falham |
-| 2 | Setores, fornecedores e insumos sempre são inativados, nunca excluídos fisicamente | Alta | Contrato exige exclusão definitiva quando não há vínculos |
-| 3 | Usuários do seed com hashes placeholder | Média | Usuários do seed não autenticam; só `admin` / `admin123` funciona |
-| 4 | `schema.sql` recria as tabelas com `DROP TABLE` a cada inicialização | Média | Apaga dados/histórico a cada restart e impede seed realmente idempotente |
-| 5 | `POST /auth/login` sem `login`/`senha` retorna `401` | Baixa | Contrato prevê `400` para campo obrigatório |
-| 6 | Rotas inexistentes/métodos não suportados caem no handler genérico | Baixa | Podem retornar `500` em vez de `404`/`405` |
-| 7 | `mvnw test` depende do MySQL local | Baixa | Teste de contexto falha sem banco ligado; H2 já está no `pom.xml` |
+| 1 | Usuários do seed com hashes placeholder | Média | Usuários do seed não autenticam; só `admin` / `admin123` funciona |
+| 2 | `schema.sql` recria as tabelas com `DROP TABLE` a cada inicialização | Média | Apaga dados/histórico a cada restart e impede seed realmente idempotente |
+| 3 | `POST /auth/login` sem `login`/`senha` retorna `401` | Baixa | Contrato prevê `400` para campo obrigatório |
+| 4 | Rotas inexistentes/métodos não suportados caem no handler genérico | Baixa | Podem retornar `500` em vez de `404`/`405` |
+| 5 | `mvnw test` depende do MySQL local | Baixa | Teste de contexto falha sem banco ligado; H2 já está no `pom.xml` |
 
 ## Detalhamento
 
-### 1. DELETE versus PATCH
-
-**Contrato:** `DELETE /api/usuarios/{id}`, `DELETE /api/setores/{id}`,
-`DELETE /api/fornecedores/{id}` e `DELETE /api/insumos/{id}`, todos com `204` sem corpo.
-
-**Código atual:**
-
-- `src/main/java/br/com/senai/controle_bebidas/controller/UsuarioController.java:51`
-- `src/main/java/br/com/senai/controle_bebidas/controller/SetorController.java:52`
-- `src/main/java/br/com/senai/controle_bebidas/controller/FornecedorController.java:52`
-- `src/main/java/br/com/senai/controle_bebidas/controller/InsumoController.java:54`
-
-Todos usam `@PatchMapping("/{id}/inativar")`.
-
-**Correção sugerida:** trocar por `@DeleteMapping("/{id}")`, remover o mapeamento PATCH e manter os
-métodos de service. A coleção Postman já está escrita conforme o contrato (`DELETE`).
-
-### 2. Exclusão física quando não há vínculos
-
-**Contrato:** `DELETE /usuarios/{id}` é sempre inativação lógica. Para setores, fornecedores e
-insumos, o registro deve ser **excluído definitivamente** quando não houver vínculos; caso contrário,
-deve ser inativado.
-
-**Código atual:** os três services sempre executam `setAtivo(false)`:
-
-- `FornecedorService.java:76`
-- `SetorService.java:71`
-- `InsumoService.java:106`
-
-**Correção sugerida:**
-
-- `FornecedorService.excluir`: se `insumoRepository.existsByFornecedorId(id)` → inativar; senão
-  `fornecedorRepository.delete(fornecedor)`.
-- `SetorService.excluir`: se `movimentacaoRepository.existsBySetorId(id)` → inativar; senão
-  `setorRepository.delete(setor)`.
-- `InsumoService.excluir`: se `movimentacaoRepository.existsByInsumoId(id)` → inativar; senão
-  `insumoRepository.delete(insumo)`.
-- `UsuarioService.inativar`: permanece sempre lógico.
-
-### 3. Hashes dos usuários do seed
+### 1. Hashes dos usuários do seed
 
 **Situação:** `src/main/resources/db/data.sql` grava `HASH_BCRYPT_PENDENTE_1`,
 `HASH_BCRYPT_PENDENTE_2`, `HASH_BCRYPT_PENDENTE_3`, `HASH_BCRYPT_PENDENTE_4` e
@@ -70,7 +38,7 @@ prejudica a demonstração e os testes manuais.
 `Senha123`) e incluir `UPDATE` de reparo para bancos que já receberam os placeholders. O usuário
 `admin` / `admin123` criado pelo `DataLoader` continua funcionando.
 
-### 4. `schema.sql` destrutivo
+### 2. `schema.sql` destrutivo
 
 **Situação:** `src/main/resources/db/schema.sql` executa `DROP TABLE IF EXISTS` em
 `movimentacoes`, `insumos`, `fornecedores`, `setores` e `usuarios` antes de recriar tudo. Como
@@ -83,7 +51,7 @@ ideia de seed idempotente. Também faz o banco “voltar ao estado inicial” a 
 usar inserts idempotentes por chave natural (login, CNPJ, nome etc.) ou `INSERT ... WHERE NOT EXISTS`,
 sem depender de IDs fixos.
 
-### 5. Validação de campos no login
+### 3. Validação de campos no login
 
 **Situação:** `AuthService.login` transforma `login`/`senha` nulos em string vazia e retorna `401`
 (“Credenciais inválidas”). O contrato usa `400` para campo obrigatório.
@@ -92,7 +60,7 @@ sem depender de IDs fixos.
 `ApiException(HttpStatus.BAD_REQUEST, "O campo ... é obrigatório")`. Alternativa: anotar o DTO com
 `@NotBlank` e validar com `@Valid`.
 
-### 6. Rotas e métodos não encontrados
+### 4. Rotas e métodos não encontrados
 
 **Situação:** o `GlobalExceptionHandler` não trata `NoResourceFoundException` nem
 `HttpRequestMethodNotSupportedException`; esses casos podem cair no handler genérico e retornar
@@ -102,7 +70,7 @@ sem depender de IDs fixos.
 (“Método não permitido”). Isso também melhora a evidência de que `PUT/DELETE` em
 `/movimentacoes/{id}` não é permitido (RN-07).
 
-### 7. Teste automatizado sem MySQL
+### 5. Teste automatizado sem MySQL
 
 **Situação:** o `pom.xml` declara H2 no escopo de teste, mas não existe
 `src/test/resources/application.properties`. O teste de contexto usa a configuração principal e
@@ -114,8 +82,8 @@ tenta conectar no MySQL.
 
 ## Checklist antes da entrega
 
-- [ ] Endpoints `DELETE` implementados e testados (operações 07, 12, 17 e 22).
-- [ ] Exclusão física condicional em setores, fornecedores e insumos.
+- [x] Endpoints `DELETE` implementados e testados (operações 07, 12, 17 e 22).
+- [x] Exclusão física condicional em setores, fornecedores e insumos.
 - [ ] Hashes BCrypt reais no seed e login dos usuários de demonstração validado.
 - [ ] `schema.sql` não destrutivo e `data.sql` idempotente.
 - [ ] Validação `400` para campos obrigatórios no login.

@@ -65,13 +65,12 @@ Os prints serão gerados no Postman e salvos em `evidencias/`. Use a convenção
 
 ## Antes de entregar
 
-Leia `PENDENCIAS.md`. Em resumo, o código atual ainda precisa ser alinhado ao contrato em cinco
-pontos principais:
+Leia `PENDENCIAS.md`. Em resumo, ainda faltam ajustes em cinco pontos:
 
-1. `DELETE /{id}` em vez de `PATCH /{id}/inativar`.
-2. Exclusão física de setores, fornecedores e insumos quando não houver vínculos.
-3. Hashes BCrypt reais nos usuários do seed.
-4. `schema.sql` não destrutivo e `data.sql` idempotente.
+1. Hashes BCrypt reais nos usuários do seed.
+2. `schema.sql` não destrutivo e `data.sql` idempotente.
+3. Validação `400` para campos obrigatórios no login.
+4. Handlers de `404` e `405` para rotas/métodos inexistentes.
 5. Configuração H2 em `src/test/resources/` para rodar os testes sem MySQL.
 
 O relatório `Relatorio_Testes.md` e os prints em `evidencias/` devem ser preenchidos após a execução

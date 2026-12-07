@@ -105,8 +105,12 @@ public class InsumoService {
     @Transactional
     public void excluir(Long id) {
         Insumo insumo = buscarEntidade(id);
-        insumo.setAtivo(false);
-        insumoRepository.save(insumo);
+        if (movimentacaoRepository.existsByInsumoId(id)) {
+            insumo.setAtivo(false);
+            insumoRepository.save(insumo);
+        } else {
+            insumoRepository.delete(insumo);
+        }
     }
 
     public Insumo buscarEntidade(Long id) {
