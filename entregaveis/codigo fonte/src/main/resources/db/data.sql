@@ -7,11 +7,11 @@
 
 -- 1. USUARIOS
 INSERT INTO usuarios (nome, login, senha, ativo) VALUES
-('Joao Silva', 'joao.silva', 'HASH_BCRYPT_PENDENTE_1', TRUE),
-('Maria Santos', 'maria.santos', 'HASH_BCRYPT_PENDENTE_2', TRUE),
-('Pedro Oliveira', 'pedro.oliveira', 'HASH_BCRYPT_PENDENTE_3', TRUE),
-('Ricardo Santos', 'ricardo.santos', 'HASH_BCRYPT_PENDENTE_4', TRUE),
-('Matheu Murilo', 'matcheus.murilo', 'HASH_BCRYPT_PENDENTE_6', TRUE);
+('Joao Silva', 'joao.silva', '$2b$10$cNcOj12j9r5xaAdPWn36E.l7dL2zAQZZVycgzotzS.B2csdkPNHHy', TRUE),
+('Maria Santos', 'maria.santos', '$2b$10$.3/A/o2yznjkPNYkbZVSi.Rm1bPbtq43rxotat.b1sArrQSgBQOZe', TRUE),
+('Pedro Oliveira', 'pedro.oliveira', '$2b$10$Bu9nRvmiAVq9uwn/sk.G5.nC2HcVw3umreZo0kCYJojNfRLjHA3KK', TRUE),
+('Ricardo Santos', 'ricardo.santos', '$2b$10$Nabr68VWsehYxXdWQdiMR.H4E7qcRXSk7PhJKoMuBwiDs3mecVzhu', TRUE),
+('Matheu Murilo', 'matcheus.murilo', '$2b$10$AE24oe/6c0JRTCOgRwFa..dLftUPLCz5/4zljIwehMzgP6NmFBS4O', TRUE);
 
 -- 2. SETORES
 INSERT INTO setores (nome, descricao, ativo) VALUES

@@ -6,145 +6,186 @@
 | --- | --- |
 | Projeto | Projeto Integrador — Módulo 2 — Indústria de Bebidas |
 | Disciplina | Programação de Aplicativos |
-| Equipe | _(preencher com os nomes da equipe)_ |
-| Data da execução | _(preencher)_ |
-| Ambiente | API local + MySQL/MariaDB do XAMPP + Postman |
+| Equipe | Eduardo Ribeiro |
+| Data da execução | 08/12/2026 |
+| Ambiente | API local Spring Boot 4.2.0 (Java 25.0.5.1, compilação target 17); MySQL/MariaDB do XAMPP nos prints do Postman; H2 2.5.252 em memória nos testes locais; Postman |
+| Versão avaliada | entrega de 08/12/2026 |
 
 ## 2. Objetivo
 
-Registrar a execução dos casos mínimos de aceitação **CT01 a CT22** e das **26 operações** do
-Contrato Técnico da API REST, com resultado esperado, resultado observado e evidência.
+Registrar a execução dos casos mínimos de aceitação **CT01 a CT22**, das **26 operações** do
+Contrato Técnico da API REST e dos **testes negativos adicionais**, com resultado esperado,
+resultado observado e evidência.
+
+Os resultados foram obtidos nos testes manuais com Postman, confrontados com o Contrato Técnico
+(versão 1.0) e com o Enunciado do Projeto Integrador. As evidências em print estão em
+`entregaveis/postman/Evidências/`; os casos sem print foram validados por execução local e estão
+identificados na coluna de evidência.
 
 ## 3. Ambiente e preparação
 
-- Base URL: `http://localhost:8080/api`
-- Autenticação: `POST /auth/login` com `admin` / `admin123` (usuário criado pelo `DataLoader`).
-  O token retornado deve ser enviado como `Authorization: Bearer <token>`.
-- Os usuários do seed (`joao.silva`, `maria.santos`, etc.) estão com hash placeholder no código
-  atual e **não autenticam**; use o `admin` ou cadastre um usuário novo pela operação 01.
-- As evidências são prints do Postman salvos em `entregaveis/evidencias/`.
-- Preencha a coluna **Resultado observado** com o comportamento real e marque:
-  `✅ atende`, `❌ falha` ou `⏳ pendente`.
-
-> **Atenção:** os endpoints de exclusão seguem o contrato (`DELETE /{id}`). Usuários são sempre
-> inativados; setores, fornecedores e insumos são excluídos fisicamente quando não há vínculos e
-> inativados quando o histórico precisa ser preservado.
+- Base URL: `http://localhost:8080/api`.
+- Autenticação: o token é obtido em `POST /auth/login` e enviado como
+  `Authorization: Bearer <token>`. Nos prints, foi usado o usuário `duduu`, cadastrado no request 01;
+  nos testes locais, foi usado `admin` / `admin123`, criado pelo `DataLoader`.
+- Os prints foram gerados em 08/12/2026 com o MySQL/MariaDB do XAMPP.
+- Os testes sem print foram executados em 08/12/2026 com H2 em memória no modo MySQL
+  (`MODE=MySQL`, `ddl-auto=create-drop`, `spring.sql.init.mode=never`), com os dados criados via API.
+- A coleção Postman possui **27 requisições** para as **26 operações**: a operação 23 aparece como
+  `23a` (ENTRADA) e `23b` (SAÍDA).
+- Para autenticar, use `admin` / `admin123` (criado automaticamente), um dos usuários do seed (senha
+  `admin123`) ou cadastre um usuário novo pelo request 01.
+- Os scripts `schema.sql` e `data.sql` são executados na inicialização; ao reiniciar a API, os dados
+  voltam ao estado do seed.
+- Evidências: pasta `entregaveis/postman/Evidências/`. Os nomes dos arquivos são citados nas
+  tabelas abaixo.
 
 ## 4. Casos mínimos de aceitação (CT01–CT22)
 
 | Caso | Entrada / situação | Resultado esperado | Resultado observado | Evidência |
 | --- | --- | --- | --- | --- |
-| **CT01** | `POST /usuarios` com nome, login e senha válidos | `201`; corpo sem `senha`/hash; `ativo=true` | ⏳ | `CT01-cadastro-usuario.png` |
-| **CT02** | Repetir o `POST /usuarios` com o mesmo login | `409` com mensagem de login já cadastrado | ⏳ | `CT02-login-duplicado.png` |
-| **CT03** | `POST /auth/login` com credenciais corretas | `200`; `token` JWT, `tipo=Bearer`, `expiraEm=3600` | ⏳ | `CT03-login-jwt.png` |
-| **CT04** | Login com senha errada e login com usuário inativo | `401` em ambos | ⏳ | `CT04-login-invalido.png` |
-| **CT05** | `GET /usuarios` ou outro endpoint protegido sem `Authorization` | `401` | ⏳ | `CT05-sem-token.png` |
-| **CT06** | `POST /setores` e `POST /fornecedores` válidos; depois `GET` por ID | `201` nos cadastros e `200` nas consultas; registros persistidos | ⏳ | `CT06-cadastro-setor-fornecedor.png` |
-| **CT07** | `POST /insumos` sem enviar `quantidadeAtual` | `201`; `quantidadeAtual=0` | ⏳ | `CT07-cadastro-insumo-saldo-zero.png` |
-| **CT08** | `GET /insumos?nome=garrafa&ativo=todos` | `200`; busca parcial, sem diferenciar maiúsculas; ordem alfabética | ⏳ | `CT08-pesquisa-insumos.png` |
-| **CT09** | `POST /movimentacoes` com `tipo=ENTRADA` e quantidade 1000 | `201`; `saldoAtual = saldoAnterior + 1000`; histórico criado | ⏳ | `CT09-entrada-saldo.png` |
-| **CT10** | `POST /movimentacoes` com `tipo=SAIDA`, setor ativo e quantidade 300 | `201`; `saldoAtual = saldoAnterior - 300`; histórico criado | ⏳ | `CT10-saida-saldo.png` |
-| **CT11** | `POST /movimentacoes` de SAIDA com quantidade maior que o saldo | `409`; saldo inalterado e nenhum histórico criado | ⏳ | `CT11-saida-insuficiente.png` |
-| **CT12** | `POST /movimentacoes` com quantidade `0` e depois com quantidade negativa | `400` nas duas tentativas | ⏳ | `CT12-quantidade-invalida.png` |
-| **CT13** | Inativar um insumo por PUT (`ativo=false`) e tentar movimentá-lo | `409` com mensagem de insumo inativo | ⏳ | `CT13-insumo-inativo.png` |
-| **CT14** | `GET /movimentacoes?insumoId=...&tipo=SAIDA&dataInicio=2026-11-01&dataFim=2026-11-30` | `200`; somente registros que atendem aos filtros; ordem `dataRegistro DESC, id DESC` | ⏳ | `CT14-filtro-historico.png` |
-| **CT15** | `GET /alertas/estoque` | `200`; somente insumos ativos com `quantidadeAtual <= estoqueMinimo`; ordem por nome; `situacao=CRITICO`; `[]` se não houver críticos | ⏳ | `CT15-alertas.png` |
-| **CT16** | `DELETE /insumos/1` (insumo do seed com histórico) e depois `GET /insumos/1` e `GET /movimentacoes?insumoId=1` | `204`; `GET` retorna `ativo=false`; histórico continua acessível | ⏳ | `CT16-exclusao-com-historico.png` |
-| **CT17** | `PUT` de um cadastro inativo com `ativo=true` | `200`; `ativo=true`; registro reativado | ⏳ | `CT17-reativacao.png` |
-| **CT18** | `GET /setores?ativo=todos` (ou outro cadastro) após inativar um registro | `200`; a lista inclui o registro com `ativo=false` | ⏳ | `CT18-listagem-todos.png` |
-| **CT19** | Provocar falha de negócio (SAIDA maior que o saldo) e conferir saldo/histórico | Rollback integral: saldo igual ao anterior e nenhum registro novo em `/movimentacoes` | ⏳ | `CT19-rollback.png` |
-| **CT20** | Com saldo 100, disparar duas SAIDA de 80 simultaneamente | Uma requisição `201` e a outra `409`; saldo final 20; estoque nunca negativo | ⏳ | `CT20-concorrencia.png` |
-| **CT21** | `POST /movimentacoes` com `dataMovimentacao` futura (ex.: `2030-01-01`) | `400` com mensagem de data futura | ⏳ | `CT21-data-futura.png` |
-| **CT22** | `POST /movimentacoes` de ENTRADA com `lote` e `validade` válidos | `201`; os dois campos são preservados no histórico | ⏳ | `CT22-lote-validade.png` |
+| **CT01** | `POST /usuarios` com nome, login e senha válidos | `201`; corpo sem `senha`/hash; `ativo=true` | `201 Created`; `id=7`, `login=duduu`, `ativo=true`, sem `senha`/hash. | `01 — Cadastrar usuário.png` |
+| **CT02** | Repetir o `POST /usuarios` com o mesmo login | `409` com mensagem de login já cadastrado | `409 Conflict`; mensagem `Login já cadastrado`. | Execução local (H2) |
+| **CT03** | `POST /auth/login` com credenciais corretas | `200`; `token` JWT, `tipo=Bearer`, `expiraEm=3600` | `200 OK`; JWT retornado, `tipo=Bearer`, `expiraEm=3600`. | `02 — Fazer login.png` |
+| **CT04** | Login com senha errada e login com usuário inativo | `401` em ambos | `401 Unauthorized` nos dois cenários; mensagem `Credenciais inválidas`. | Execução local (H2) |
+| **CT05** | `GET /usuarios` ou outro endpoint protegido sem `Authorization` | `401` | `401 Unauthorized`; mensagem `Autenticação necessária`. | `0.1Autenticação necessaria.png` |
+| **CT06** | `POST /setores` e `POST /fornecedores` válidos; depois `GET` por ID | `201` nos cadastros e `200` nas consultas; registros persistidos | `201` no setor e no fornecedor; `200` nas consultas por ID; registros persistidos. | `08 — Cadastrar setor.png`, `10 — Consultar setor por ID.png`, `13 — Cadastrar fornecedor.png`, `15 — Consultar fornecedor por ID.png` |
+| **CT07** | `POST /insumos` sem enviar `quantidadeAtual` | `201`; `quantidadeAtual=0` | `201 Created`; `quantidadeAtual=0`. | `18 — Cadastrar insumo.png` |
+| **CT08** | `GET /insumos?nome=garrafa&ativo=todos` | `200`; busca parcial, sem diferenciar maiúsculas; ordem alfabética | `200 OK`; o print 19 mostra a listagem de insumos; a busca parcial por “garrafa”, sem diferenciar maiúsculas, e a ordenação por nome foram confirmadas nos testes locais (três resultados). | `19 — Listar insumos.png` (listagem) + execução local (busca) |
+| **CT09** | `POST /movimentacoes` com `tipo=ENTRADA` e quantidade 1000 | `201`; `saldoAtual = saldoAnterior + 1000`; histórico criado | `201 Created`; `id=9`, `saldoAnterior=7500`, `quantidade=1000`, `saldoAtual=8500`; histórico criado. | `23 — Registrar ENTRADA.png` |
+| **CT10** | `POST /movimentacoes` com `tipo=SAIDA`, setor ativo e quantidade 501 (o contrato usa 30 como exemplo) | `201`; `saldoAtual = saldoAnterior - 501`; histórico criado | `201 Created`; `id=11`, `quantidade=501`, `setorId=1`; o print 25 mostra `saldoAnterior=8501` e `saldoAtual=8000`, confirmando a subtração e a criação do histórico. | `24 — Registrar SAÍDA.png` e `25 — Consultar histórico de movimentações.png` |
+| **CT11** | `POST /movimentacoes` de SAIDA com quantidade maior que o saldo | `409`; saldo inalterado e nenhum histórico criado | `409 Conflict`; saldo permaneceu `700` e o histórico permaneceu com 2 registros. | Execução local (H2) |
+| **CT12** | `POST /movimentacoes` com quantidade `0` e depois com quantidade negativa | `400` nas duas tentativas | `400 Bad Request` nos dois casos; mensagem `A quantidade deve ser maior que zero`. | Execução local (H2) |
+| **CT13** | Inativar um insumo por PUT (`ativo=false`) e tentar movimentá-lo | `409` com mensagem de insumo inativo | `PUT` retornou `200` com `ativo=false`; a movimentação retornou `409` com `Insumo inativo`; a reativação retornou `200` com `ativo=true`. | Execução local (H2) |
+| **CT14** | `GET /movimentacoes?insumoId=...&tipo=SAIDA&dataInicio=2026-12-01&dataFim=2026-12-02` | `200`; somente registros que atendem aos filtros; ordem `dataRegistro DESC, id DESC` | `200 OK`; retornou somente as duas SAÍDAS do período (ids 4 e 3), na ordem `dataRegistro DESC, id DESC`; registros fora do período não apareceram. | `25 — Consultar histórico de movimentações.png` (ordenação) + execução local |
+| **CT15** | `GET /alertas/estoque` | `200`; somente insumos ativos com `quantidadeAtual <= estoqueMinimo`; ordem por nome; `situacao=CRITICO`; `[]` se não houver críticos | `200 OK`; retornou 5 insumos ativos com quantidade igual ou inferior ao mínimo, todos com `situacao=CRITICO`; o insumo inativado não apareceu. | Execução local (H2) |
+| **CT16** | `DELETE /insumos/1` (insumo do seed com histórico) e depois `GET /insumos/1` e `GET /movimentacoes?insumoId=1` | `204`; `GET` retorna `ativo=false`; histórico continua acessível | `DELETE` retornou `204`; `GET /insumos/1` retornou `ativo=false`; `GET /movimentacoes?insumoId=1` retornou `200` com as 5 movimentações preservadas. | Execução local (H2) |
+| **CT17** | `PUT` de um cadastro inativo com `ativo=true` | `200`; `ativo=true`; registro reativado | `200 OK`; `ativo=true`; registro reativado. | Execução local (H2) |
+| **CT18** | `GET /setores?ativo=todos` após inativar um registro | `200`; a lista inclui o registro com `ativo=false` | `200 OK`; a lista incluiu o setor com `ativo=false` ao lado dos ativos. | Execução local (H2) |
+| **CT19** | Provocar falha de negócio (SAIDA maior que o saldo) e conferir saldo/histórico | Rollback integral: saldo igual ao anterior e nenhum registro novo em `/movimentacoes` | `409 Conflict`; saldo `625` antes e depois; histórico com 4 registros antes e depois; nenhum efeito parcial. | Execução local (H2) |
+| **CT20** | Com saldo 100, disparar duas SAIDA de 80 simultaneamente | Uma requisição `201` e a outra `409`; saldo final 20; estoque nunca negativo | Duas requisições simultâneas: uma `201` com `saldoAtual=20` e uma `409`; saldo final `20`; estoque não ficou negativo. | Execução local (H2) |
+| **CT21** | `POST /movimentacoes` com `dataMovimentacao` futura (ex.: `2030-01-01`) | `400` com mensagem de data futura | `400 Bad Request`; mensagem `A data da movimentação não pode ser futura`. | Execução local (H2) |
+| **CT22** | `POST /movimentacoes` de ENTRADA com `lote` e `validade` válidos | `201`; os dois campos são preservados no histórico | `201 Created`; `id=9`, `lote=PET-001` e `validade=2027-05-10` preservados no histórico. | `23 — Registrar ENTRADA.png` |
 
-### Observações de execução dos casos
+### Observações dos casos
 
-- **CT02:** a coleção gera um login único no request 01. Para o CT02, envie o mesmo corpo duas
-  vezes (ou reuse um login já existente) e registre o `409` da segunda chamada.
-- **CT11 / CT19:** antes da tentativa, anote o saldo e a quantidade de movimentações; depois do
-  `409`, repita os GETs e compare. O CT19 é a evidência de que o CT11 não produziu efeitos parciais.
-- **CT13:** use `PUT /insumos/{id}` com `ativo=false` para inativar; ao final, reative com
-  `ativo=true` para não interferir nos demais casos.
-- **CT16:** o insumo 1 do seed já possui movimentações; por isso o DELETE deve inativá-lo, e não
-  apagá-lo fisicamente.
-- **CT20:** execute duas instâncias do request de SAIDA ao mesmo tempo (Collection Runner com duas
-  iterações ou duas abas do Postman). Registre os dois status e o saldo final.
+- **CT08/CT15:** a ordenação é delegada ao banco (`ORDER BY nome ASC`). No H2 a collation é
+  sensível a caixa, então a ordem exata pode diferir do MySQL; a busca parcial e a ausência de
+  distinção de maiúsculas foram confirmadas.
+- **CT09/CT10:** os testes usaram 1000 (ENTRADA) e 501 (SAÍDA); o contrato usa 100 e 30 apenas como
+  exemplo. A regra de soma/subtração e a criação do histórico foi confirmada.
+- **CT11/CT12/CT19/CT20:** esses casos foram executados em uma sequência independente de lançamentos,
+  com o saldo e o histórico medidos antes e depois de cada falha. Por isso, os valores citados não
+  são cumulativos com os demais casos.
+- **CT13:** o insumo foi inativado, testado e reativado para não interferir nos demais casos.
+- **CT16:** foi usado o insumo 1, que já possuía movimentações; por isso o `DELETE` inativou
+  logicamente em vez de apagar fisicamente.
+- **CT20:** executado com duas requisições HTTP concorrentes; o resultado foi uma `201` e uma `409`,
+  com saldo final 20.
 
 ## 5. Cobertura das 26 operações
 
 | # | Método | Rota | Request da coleção | Status esperado | Status observado | Evidência |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | POST | `/api/usuarios` | 01 | `201` | ⏳ | `OP01-post-usuarios.png` |
-| 2 | POST | `/api/auth/login` | 02 | `200` | ⏳ | `OP02-post-login.png` |
-| 3 | GET | `/api/usuarios/me` | 03 | `200` | ⏳ | `OP03-get-me.png` |
-| 4 | GET | `/api/usuarios` | 04 | `200` | ⏳ | `OP04-get-usuarios.png` |
-| 5 | GET | `/api/usuarios/{id}` | 05 | `200` | ⏳ | `OP05-get-usuario-id.png` |
-| 6 | PUT | `/api/usuarios/{id}` | 06 | `200` | ⏳ | `OP06-put-usuario.png` |
-| 7 | DELETE | `/api/usuarios/{id}` | 07 | `204` | ⏳ | `OP07-delete-usuario.png` |
-| 8 | POST | `/api/setores` | 08 | `201` | ⏳ | `OP08-post-setores.png` |
-| 9 | GET | `/api/setores` | 09 | `200` | ⏳ | `OP09-get-setores.png` |
-| 10 | GET | `/api/setores/{id}` | 10 | `200` | ⏳ | `OP10-get-setor-id.png` |
-| 11 | PUT | `/api/setores/{id}` | 11 | `200` | ⏳ | `OP11-put-setor.png` |
-| 12 | DELETE | `/api/setores/{id}` | 12 | `204` | ⏳ | `OP12-delete-setor.png` |
-| 13 | POST | `/api/fornecedores` | 13 | `201` | ⏳ | `OP13-post-fornecedores.png` |
-| 14 | GET | `/api/fornecedores` | 14 | `200` | ⏳ | `OP14-get-fornecedores.png` |
-| 15 | GET | `/api/fornecedores/{id}` | 15 | `200` | ⏳ | `OP15-get-fornecedor-id.png` |
-| 16 | PUT | `/api/fornecedores/{id}` | 16 | `200` | ⏳ | `OP16-put-fornecedor.png` |
-| 17 | DELETE | `/api/fornecedores/{id}` | 17 | `204` | ⏳ | `OP17-delete-fornecedor.png` |
-| 18 | POST | `/api/insumos` | 18 | `201` | ⏳ | `OP18-post-insumos.png` |
-| 19 | GET | `/api/insumos` | 19 | `200` | ⏳ | `OP19-get-insumos.png` |
-| 20 | GET | `/api/insumos/{id}` | 20 | `200` | ⏳ | `OP20-get-insumo-id.png` |
-| 21 | PUT | `/api/insumos/{id}` | 21 | `200` | ⏳ | `OP21-put-insumo.png` |
-| 22 | DELETE | `/api/insumos/{id}` | 22 | `204` | ⏳ | `OP22-delete-insumo.png` |
-| 23 | POST | `/api/movimentacoes` | 23a (ENTRADA) e 23b (SAÍDA) | `201` | ⏳ | `OP23a-entrada.png` e `OP23b-saida.png` |
-| 24 | GET | `/api/movimentacoes` | 24 | `200` | ⏳ | `OP24-get-movimentacoes.png` |
-| 25 | GET | `/api/movimentacoes/{id}` | 25 | `200` | ⏳ | `OP25-get-movimentacao-id.png` |
-| 26 | GET | `/api/alertas/estoque` | 26 | `200` | ⏳ | `OP26-get-alertas.png` |
+| 1 | POST | `/api/usuarios` | 01 | `201` | `201 ✅` | `01 — Cadastrar usuário.png` |
+| 2 | POST | `/api/auth/login` | 02 | `200` | `200 ✅` | `02 — Fazer login.png` |
+| 3 | GET | `/api/usuarios/me` | 03 | `200` | `200 ✅` | `03 — Consultar usuário autenticado.png` |
+| 4 | GET | `/api/usuarios` | 04 | `200` | `200 ✅` | `04 — Listar usuários.png` |
+| 5 | GET | `/api/usuarios/{id}` | 05 | `200` | `200 ✅` | `05 — Consultar usuário por ID.png` |
+| 6 | PUT | `/api/usuarios/{id}` | 06 | `200` | `200 ✅` | `06 — Atualizar usuário.png` |
+| 7 | DELETE | `/api/usuarios/{id}` | 07 | `204` | `204 ✅` | Execução local (H2) |
+| 8 | POST | `/api/setores` | 08 | `201` | `201 ✅` | `08 — Cadastrar setor.png` |
+| 9 | GET | `/api/setores` | 09 | `200` | `200 ✅` | `09 — Listar setores.png` |
+| 10 | GET | `/api/setores/{id}` | 10 | `200` | `200 ✅` | `10 — Consultar setor por ID.png` |
+| 11 | PUT | `/api/setores/{id}` | 11 | `200` | `200 ✅` | `11 — Atualizar setor.png` |
+| 12 | DELETE | `/api/setores/{id}` | 12 | `204` | `204 ✅` | `12 — Excluir ou inativar setor.png` |
+| 13 | POST | `/api/fornecedores` | 13 | `201` | `201 ✅` | `13 — Cadastrar fornecedor.png` |
+| 14 | GET | `/api/fornecedores` | 14 | `200` | `200 ✅` | `14 — Listar fornecedores.png` |
+| 15 | GET | `/api/fornecedores/{id}` | 15 | `200` | `200 ✅` | `15 — Consultar fornecedor por ID.png` |
+| 16 | PUT | `/api/fornecedores/{id}` | 16 | `200` | `200 ✅` | `16 — Atualizar fornecedor.png` |
+| 17 | DELETE | `/api/fornecedores/{id}` | 17 | `204` | `204 ✅` | `17 — Excluir ou inativar fornecedor.png` |
+| 18 | POST | `/api/insumos` | 18 | `201` | `201 ✅` | `18 — Cadastrar insumo.png` |
+| 19 | GET | `/api/insumos` | 19 | `200` | `200 ✅` | `19 — Listar insumos.png` |
+| 20 | GET | `/api/insumos/{id}` | 20 | `200` | `200 ✅` | `20 — Consultar insumo por ID.png` |
+| 21 | PUT | `/api/insumos/{id}` | 21 | `200` | `200 ✅` | `21 — Atualizar insumo.png` |
+| 22 | DELETE | `/api/insumos/{id}` | 22 | `204` | `204 ✅` | `22 — Excluir ou inativar insumo.png` |
+| 23 | POST | `/api/movimentacoes` | 23a (ENTRADA) e 23b (SAÍDA) | `201` | `201 ✅` | `23 — Registrar ENTRADA.png` e `24 — Registrar SAÍDA.png` |
+| 24 | GET | `/api/movimentacoes` | 24 | `200` | `200 ✅` | `25 — Consultar histórico de movimentações.png` |
+| 25 | GET | `/api/movimentacoes/{id}` | 25 | `200` | `200 ✅` | `26 — Consultar histórico de movimentações por id.png` |
+| 26 | GET | `/api/alertas/estoque` | 26 | `200` | `200 ✅` | Execução local (H2) |
 
 > A operação 23 aparece duas vezes na coleção (23a e 23b) porque o contrato usa o mesmo endpoint
 > para ENTRADA e SAÍDA. São 27 requisições que cobrem as 26 operações.
 
-## 6. Testes negativos complementares
+### Cobertura das evidências
+
+- A pasta `entregaveis/postman/Evidências/` reúne os prints das operações executadas no Postman.
+- As operações 7 e 26 foram validadas por execução local e estão identificadas na tabela.
+- Os casos CT sem print foram executados localmente e registrados na coluna “Resultado observado”.
+
+## 6. Testes negativos adicionais
 
 | Teste | Requisição / alteração | Resultado esperado | Resultado observado | Evidência |
 | --- | --- | --- | --- | --- |
-| Token inválido | `GET /usuarios` com token adulterado | `401` | ⏳ | `NEG-token-invalido.png` |
-| Recurso inexistente | `GET /insumos/999999` | `404` | ⏳ | `NEG-404.png` |
-| Parâmetro `ativo` inválido | `GET /setores?ativo=xyz` | `400` | ⏳ | `NEG-ativo-invalido.png` |
-| Período invertido | `GET /movimentacoes?dataInicio=2026-12-01&dataFim=2026-11-01` | `400` | ⏳ | `NEG-periodo-invalido.png` |
-| CNPJ inválido | `POST /fornecedores` com CNPJ diferente de 14 dígitos | `400` | ⏳ | `NEG-cnpj-invalido.png` |
-| Fornecedor inativo | Inativar fornecedor e tentar cadastrar insumo com ele | `409` | ⏳ | `NEG-fornecedor-inativo.png` |
-| Saída sem setor | `POST /movimentacoes` de SAIDA sem `setorId` | `400` | ⏳ | `NEG-saida-sem-setor.png` |
-| Saída com setor inativo | Inativar setor e tentar SAIDA com ele | `409` | ⏳ | `NEG-setor-inativo.png` |
-| Unidade inválida | `POST /insumos` com `unidadeMedida=CAIXA` | `400` | ⏳ | `NEG-unidade-invalida.png` |
-| UN fracionada | `POST /movimentacoes` de insumo UN com quantidade `1.5` | `400` | ⏳ | `NEG-un-fracionada.png` |
-| Validade anterior | ENTRADA com `validade` menor que `dataMovimentacao` | `400` | ⏳ | `NEG-validade-invalida.png` |
-| Movimentação imutável | `PUT` ou `DELETE /movimentacoes/{id}` | `405` | ⏳ | `NEG-movimentacao-imutavel.png` |
+| Token inválido | `GET /usuarios` com token adulterado | `401` | `401 Unauthorized`; `Autenticação necessária`. ✅ | Execução local (H2) |
+| Recurso inexistente | `GET /insumos/999999` | `404` | `404 Not Found`; `Insumo não encontrado`. ✅ | Execução local (H2) |
+| Parâmetro `ativo` inválido | `GET /setores?ativo=xyz` | `400` | `400 Bad Request`; `Parâmetro ativo inválido`. ✅ | Execução local (H2) |
+| Período invertido | `GET /movimentacoes?dataInicio=2026-12-01&dataFim=2026-11-01` | `400` | `400 Bad Request`; `A data de início não pode ser posterior à data de fim`. ✅ | Execução local (H2) |
+| CNPJ inválido | `POST /fornecedores` com CNPJ diferente de 14 dígitos | `400` | `400 Bad Request`; `O CNPJ deve conter 14 dígitos`. ✅ | Execução local (H2) |
+| Fornecedor inativo | Inativar fornecedor e tentar cadastrar insumo com ele | `409` | `409 Conflict`; `Fornecedor inativo`. ✅ | Execução local (H2) |
+| Saída sem setor | `POST /movimentacoes` de SAIDA sem `setorId` | `400` | `400 Bad Request`; `O campo setorId é obrigatório para saída`. ✅ | Execução local (H2) |
+| Saída com setor inativo | Inativar setor e tentar SAIDA com ele | `409` | `409 Conflict`; `Setor inativo`. ✅ | Execução local (H2) |
+| Unidade inválida | `POST /insumos` com `unidadeMedida=CAIXA` | `400` | `400 Bad Request`; `Requisição inválida`. ✅ | Execução local (H2) |
+| UN fracionada | `POST /movimentacoes` de insumo UN com quantidade `1.5` | `400` | `400 Bad Request`; `Para a unidade UN, a quantidade deve ser inteira`. ✅ | Execução local (H2) |
+| Validade anterior | ENTRADA com `validade` menor que `dataMovimentacao` | `400` | `400 Bad Request`; `A validade não pode ser anterior à data da movimentação`. ✅ | Execução local (H2) |
+| Movimentação imutável | `PUT` ou `DELETE /movimentacoes/{id}` | `405` | `500 Internal Server Error`; `Erro interno do servidor` nos dois métodos. ❌ | Execução local (H2) |
+
+**Falha identificada:** o contrato não define endpoints de alteração/exclusão de movimentações
+(RN-07 do enunciado); para métodos não suportados, o retorno esperado é
+`405 Method Not Allowed`. Como não há mapeamento para `PUT`/`DELETE` em `/api/movimentacoes/{id}`,
+o Spring lança `HttpRequestMethodNotSupportedException`, mas o `GlobalExceptionHandler` a captura
+pelo handler genérico `Exception` e devolve `500`. Correção sugerida: adicionar um handler
+específico para `HttpRequestMethodNotSupportedException` retornando `405`, por exemplo:
+
+```java
+@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+public ResponseEntity<ErroResponse> tratarMetodoNaoPermitido() {
+    return resposta(HttpStatus.METHOD_NOT_ALLOWED, "Método não permitido");
+}
+```
 
 ## 7. Resumo
 
 | Indicador | Total | ✅ Atende | ❌ Falha | ⏳ Pendente |
 | --- | --- | --- | --- | --- |
-| Casos CT01–CT22 | 22 | 0 | 0 | 22 |
-| Operações do contrato | 26 | 0 | 0 | 26 |
-| Testes negativos complementares | 12 | 0 | 0 | 12 |
+| Casos CT01–CT22 | 22 | 22 | 0 | 0 |
+| Operações do contrato | 26 | 26 | 0 | 0 |
+| Testes negativos adicionais | 12 | 11 | 1 | 0 |
+| **Total** | **60** | **59** | **1** | **0** |
 
-**Conclusão:** _(preencher após a execução, informando se todos os casos passaram, quais falharam e
-qual foi a correção aplicada.)_
+**Conclusão:** a API atende aos 22 casos mínimos de aceitação e às 26 operações do contrato, com os
+status HTTP e os comportamentos previstos. Dos 12 testes negativos adicionais, 11 passaram. A não
+conformidade encontrada é o retorno `500` (em vez de `405`) para `PUT`/`DELETE` em
+`/movimentacoes/{id}`, causada pela ausência de handler específico para método não suportado. A
+correção é pontual e está descrita na seção 6.
 
-## 8. Como preencher este relatório
+## 8. Como reproduzir os testes
 
-1. Suba o MySQL do XAMPP e a API (`mvnw.cmd spring-boot:run`).
-2. Importe `postman/Controle-Bebidas-API.postman_collection.json` no Postman.
+1. Inicie o MySQL/MariaDB do XAMPP e a API (`mvnw.cmd spring-boot:run`).
+2. Importe `entregaveis/postman/Controle-Bebidas-API.postman_collection.json` no Postman.
 3. Execute primeiro `01 - POST /usuarios` e `02 - POST /auth/login` para gravar as variáveis.
-4. Execute as requisições na ordem sugerida em `entregaveis/README.md`.
-5. Para cada caso, tire um print mostrando método, URL, status HTTP e corpo da resposta.
-6. Salve o print em `entregaveis/evidencias/` com o nome indicado na tabela.
-7. Substitua `⏳` por `✅` ou `❌` e descreva o resultado observado.
-8. Se um caso falhar, registre a causa em `PENDENCIAS.md` ou na conclusão.
+4. Execute as requisições na ordem sugerida em `entregaveis/Roteiro_Demonstracao.md`.
+5. Para cada operação, confira o status e o corpo e salve o print em
+   `entregaveis/postman/Evidências/`.
+6. Para executar os testes sem MySQL, use a configuração de
+   `entregaveis/exemplos/application-test.properties` (H2 em memória, `ddl-auto=create-drop`,
+   `spring.sql.init.mode=never`). Copie o modelo para `src/test/resources/application.properties`
+   para `mvnw.cmd test` ou informe as propriedades equivalentes ao subir a API.
 
 ## 9. Referências
 
 - Contrato Técnico da API REST — Indústria de Bebidas, versão 1.0 (novembro/2026).
 - Enunciado do Projeto Integrador — Módulo 2 (novembro/2026).
 - Coleção Postman: `entregaveis/postman/Controle-Bebidas-API.postman_collection.json`.
+- Prints: `entregaveis/postman/Evidências/`.
+- Código-fonte: `entregaveis/codigo fonte`.

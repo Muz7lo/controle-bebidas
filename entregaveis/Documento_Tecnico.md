@@ -7,8 +7,8 @@
 | Projeto | Projeto Integrador — Módulo 2 — Indústria de Bebidas |
 | Disciplina | Programação de Aplicativos |
 | Entrega | API REST de controle de estoque de insumos |
-| Equipe | _(preencher com os nomes da equipe)_ |
-| Data | _(preencher)_ |
+| Equipe | Eduardo Ribeiro, Murilo Dorea, Jade Luiza, Ricardo do Santos, Ligia Guimarães e Ana Márcia |
+| Data | 08/12/2026 |
 
 ## 2. Objetivo e escopo
 
@@ -24,7 +24,7 @@ token, estornos, saldo por lote e relatórios em PDF/Excel.
 | Ferramenta / biblioteca | Versão |
 | --- | --- |
 | Java (compilação) | 17 (`java.version` no `pom.xml`) |
-| JDK usado no ambiente de desenvolvimento | 25.0.1 |
+| JDK usado no ambiente de desenvolvimento | 25.0.5.1 |
 | Spring Boot | 4.2.0 |
 | Spring Web MVC | gerenciado pelo Spring Boot |
 | Spring Data JPA | gerenciado pelo Spring Boot |
@@ -43,10 +43,9 @@ token, estornos, saldo por lote e relatórios em PDF/Excel.
 - SGBD: MySQL/MariaDB (XAMPP), schema `industria_bebidas`.
 - Scripts: `src/main/resources/db/schema.sql` (estrutura) e `src/main/resources/db/data.sql`
   (dados de demonstração), executados na inicialização via `spring.sql.init.*`.
-- Testes automatizados: H2 em memória (dependência de teste já declarada no `pom.xml`). O modelo de
-  configuração está em `entregaveis/exemplos/application-test.properties`; para usar, copie-o para
-  `src/test/resources/application.properties`. Sem esse arquivo, o teste de contexto usa a
-  configuração principal e exige o MySQL local.
+- Testes automatizados: H2 em memória (dependência já declarada no `pom.xml`). O modelo de
+  configuração está em `entregaveis/exemplos/application-test.properties`; copie-o para
+  `src/test/resources/application.properties` para executar os testes sem o MySQL.
 
 ### Tabelas
 
@@ -110,8 +109,8 @@ A API sobe em `http://localhost:8080/api`.
 mvnw.cmd test
 ```
 
-Os testes automatizados podem usar H2 em memória, sem depender do MySQL. O `pom.xml` já declara a
-dependência H2 no escopo de teste; falta apenas a configuração de teste. Copie o modelo:
+Os testes automatizados podem ser executados com H2 em memória, sem depender do MySQL. O `pom.xml`
+já declara a dependência H2 no escopo de teste. Copie o modelo de configuração:
 
 ```bash
 # Windows
@@ -122,8 +121,8 @@ cp entregaveis/exemplos/application-test.properties src/test/resources/applicati
 ```
 
 Depois execute `mvnw.cmd test`. O H2 cria o schema em memória e o `DataLoader` cria o usuário
-`admin`. Enquanto o arquivo não existir, o teste usa a configuração principal e precisa do MySQL
-ligado.
+`admin`. Sem o arquivo de configuração de teste, o teste de contexto usa a configuração principal e
+precisa do MySQL em execução.
 
 ## 6. Arquitetura
 
@@ -227,8 +226,9 @@ também aceita `?nome=` (busca parcial, sem diferenciar maiúsculas). O históri
 ## 10. Transações e concorrência
 
 - Operações de escrita usam `@Transactional`; falhas geram rollback integral.
-- O registro de movimentação carrega o insumo com **lock pessimista**
-  (`@Lock(PESSIMISTIC_WRITE)`), evitando que duas saídas simultâneas consumam o mesmo saldo.
+- O registro de movimentação carrega o insumo com **lock pessimista** por meio da consulta nativa
+  `SELECT ... FOR UPDATE` (`findByIdForUpdate`), evitando que duas saídas simultâneas consumam o
+  mesmo saldo.
 - O saldo é recalculado dentro da transação e persistido junto com a movimentação.
 - Se o saldo não comportar a saída, a operação retorna `409` sem atualizar saldo nem criar histórico.
 
@@ -249,7 +249,6 @@ Formato padrão:
 | 400 | Campo obrigatório, quantidade inválida, data futura, parâmetro inválido |
 | 401 | Credenciais inválidas, token ausente/inválido/expirado |
 | 404 | Recurso não encontrado |
-| 405 | Método HTTP não permitido |
 | 409 | Duplicidade, estoque insuficiente, insumo/fornecedor/setor inativo |
 | 500 | Falha inesperada (sem detalhes técnicos) |
 
@@ -281,9 +280,10 @@ controle-bebidas/
 ## 13. Observações de implementação
 
 - `DataLoader` cria o usuário `admin` / `admin123` caso ele não exista, para facilitar a demonstração.
+- Os usuários do seed também usam a senha `admin123` nesta versão de demonstração.
 - O seed contém usuários, setores, fornecedores, insumos e movimentações de exemplo.
-- Consulte `PENDENCIAS.md` para os pontos que ainda precisam ser alinhados ao contrato antes da
-  entrega final.
+- Os scripts `schema.sql` e `data.sql` são executados na inicialização, recriando o schema e
+  carregando os dados de demonstração.
 
 ## 14. Referências
 
