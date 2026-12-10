@@ -1,7 +1,7 @@
 package br.com.senai.controle_bebidas.controller;
 
 import br.com.senai.controle_bebidas.dtos.LoginRequestDTO;
-import br.com.senai.controle_bebidas.dtos.TokenResponseDTO;
+import br.com.senai.controle_bebidas.dtos.UsuarioResponseDTO;
 import br.com.senai.controle_bebidas.service.AuthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +20,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<TokenResponseDTO> login(@RequestBody LoginRequestDTO dto) {
+    public ResponseEntity<UsuarioResponseDTO> login(@RequestBody LoginRequestDTO dto) {
         return ResponseEntity.ok(authService.login(dto));
     }
 }

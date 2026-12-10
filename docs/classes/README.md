@@ -10,8 +10,12 @@ Cada documento tem duas seções:
    omitidas de propósito).
 
 > Observação: a pasta `entregaveis/codigo fonte/` contém uma **cópia idêntica** do código de
-> `src/` (mesmos 56 arquivos, conteúdo igual). Portanto esta documentação vale para as duas
+> `src/` (mesmos 52 arquivos, conteúdo igual). Portanto esta documentação vale para as duas
 > cópias.
+
+> A autenticação por JWT foi removida conforme comunicado do professor. Não existem mais as classes
+> `SecurityConfig`, `JwtService`, `JwtAuthenticationFilter`, `RestAuthenticationEntryPoint` nem o
+> DTO `TokenResponseDTO`. Todas as rotas são públicas; o login apenas valida as credenciais.
 
 ## Por onde começar
 
@@ -23,7 +27,7 @@ Se você quer entender o sistema como um todo, leia nesta ordem:
 | 2 | [Insumo](Insumo.md), [Fornecedor](Fornecedor.md), [Setor](Setor.md), [Usuario](Usuario.md), [Movimentacao](Movimentacao.md) | São as "fichas" dos dados: estoque, empresas, setores, pessoas e histórico. |
 | 3 | [MovimentacaoService](MovimentacaoService.md) | É o coração: calcula o saldo do estoque. |
 | 4 | [InsumoController](InsumoController.md) | Mostra como a internet conversa com o sistema. |
-| 5 | [SecurityConfig](SecurityConfig.md) e [JwtService](JwtService.md) | Explicam quem pode acessar o quê. |
+| 5 | [PasswordConfig](PasswordConfig.md) e [AuthService](AuthService.md) | Explicam como a senha é protegida e como o login valida as credenciais. |
 
 ## Todas as classes por pasta
 
@@ -93,8 +97,7 @@ Se você quer entender o sistema como um todo, leia nesta ordem:
 | [UsuarioCadastroDTO](UsuarioCadastroDTO.md) | Formulário de cadastro de usuário. |
 | [UsuarioAtualizacaoDTO](UsuarioAtualizacaoDTO.md) | Formulário de edição de usuário. |
 | [UsuarioResponseDTO](UsuarioResponseDTO.md) | Formato de resposta de usuário. |
-| [LoginRequestDTO](LoginRequestDTO.md) | Formulário de login. |
-| [TokenResponseDTO](TokenResponseDTO.md) | Resposta do login, com o token de acesso. |
+| [LoginRequestDTO](LoginRequestDTO.md) | Formulário de login (login e senha). |
 
 **Alertas**
 
@@ -122,7 +125,7 @@ Se você quer entender o sistema como um todo, leia nesta ordem:
 | [UsuarioService](UsuarioService.md) | Regras dos usuários e criptografia de senha. |
 | [MovimentacaoService](MovimentacaoService.md) | Regras de entrada/saída e cálculo de saldo. |
 | [AlertaService](AlertaService.md) | Regra de geração dos alertas de estoque. |
-| [AuthService](AuthService.md) | Regra de autenticação (login). |
+| [AuthService](AuthService.md) | Regra de validação das credenciais no login (sem token). |
 
 ### `controller` — as portas de entrada da API
 
@@ -136,14 +139,11 @@ Se você quer entender o sistema como um todo, leia nesta ordem:
 | [AlertaController](AlertaController.md) | Endereços `/api/alertas`. |
 | [AuthController](AuthController.md) | Endereço `/api/auth/login`. |
 
-### `security` — quem pode acessar o quê
+### `config` — configurações gerais
 
 | Classe | O que é |
 |---|---|
-| [SecurityConfig](SecurityConfig.md) | Define rotas públicas e rotas protegidas. |
-| [JwtService](JwtService.md) | Cria e lê os tokens de acesso. |
-| [JwtAuthenticationFilter](JwtAuthenticationFilter.md) | Confere o token em cada pedido. |
-| [RestAuthenticationEntryPoint](RestAuthenticationEntryPoint.md) | Resposta padrão para quem não está autenticado. |
+| [PasswordConfig](PasswordConfig.md) | Registra o `PasswordEncoder` (BCrypt) usado nas senhas. |
 
 ### `exception` — tratamento de erros
 
@@ -158,7 +158,6 @@ Se você quer entender o sistema como um todo, leia nesta ordem:
 | Classe | O que é |
 |---|---|
 | [Validacao](Validacao.md) | Conferências reaproveitáveis (obrigatório, CNPJ, quantidade). |
-| [DataLoader](DataLoader.md) | Cria o usuário administrador na primeira execução. |
 
 ### Testes
 
@@ -177,9 +176,9 @@ Se você quer entender o sistema como um todo, leia nesta ordem:
 | **Repository** | Camada que conversa com o banco de dados. |
 | **Service** | Camada que contém as regras do negócio. |
 | **Controller** | Camada que recebe os pedidos da internet. |
-| **Token JWT** | Crachá digital que prova quem o usuário é. |
+| **BCrypt** | Algoritmo que transforma a senha em um código difícil de reverter. |
 | **Criptografia** | Transformar um texto em código embaralhado, difícil de reverter. |
 | **Transação** | Conjunto de operações que acontecem por inteiro ou não acontecem. |
 | **HTTP 200 / 201 / 204** | Deu certo / criei algo / deu certo sem conteúdo. |
-| **HTTP 400 / 401 / 404 / 409** | Pedido inválido / não autenticado / não encontrado / conflito. |
+| **HTTP 400 / 401 / 404 / 409** | Pedido inválido / credenciais inválidas / não encontrado / conflito. |
 | **HTTP 500** | Erro interno no servidor. |

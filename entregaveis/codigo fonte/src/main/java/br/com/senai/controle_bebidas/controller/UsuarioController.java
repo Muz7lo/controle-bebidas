@@ -3,11 +3,9 @@ package br.com.senai.controle_bebidas.controller;
 import br.com.senai.controle_bebidas.dtos.UsuarioAtualizacaoDTO;
 import br.com.senai.controle_bebidas.dtos.UsuarioCadastroDTO;
 import br.com.senai.controle_bebidas.dtos.UsuarioResponseDTO;
-import br.com.senai.controle_bebidas.model.Usuario;
 import br.com.senai.controle_bebidas.service.UsuarioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,11 +23,6 @@ public class UsuarioController {
     @PostMapping
     public ResponseEntity<UsuarioResponseDTO> cadastrar(@RequestBody UsuarioCadastroDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.cadastrar(dto));
-    }
-
-    @GetMapping("/me")
-    public ResponseEntity<UsuarioResponseDTO> me(@AuthenticationPrincipal Usuario usuario) {
-        return ResponseEntity.ok(usuarioService.buscarPorId(usuario.getId()));
     }
 
     @GetMapping

@@ -11,6 +11,7 @@ public class MovimentacaoRequestDTO {
     private TipoMovimentacao tipo;
     private BigDecimal quantidade;
     private Long setorId;
+    private Long usuarioId;
     private LocalDate dataMovimentacao;
     private String lote;
     private LocalDate validade;
@@ -48,6 +49,14 @@ public class MovimentacaoRequestDTO {
 
     public void setSetorId(Long setorId) {
         this.setorId = setorId;
+    }
+
+    public Long getUsuarioId() {
+        return usuarioId;
+    }
+
+    public void setUsuarioId(Long usuarioId) {
+        this.usuarioId = usuarioId;
     }
 
     public LocalDate getDataMovimentacao() {

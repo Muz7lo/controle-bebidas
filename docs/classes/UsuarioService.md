@@ -17,7 +17,7 @@ O `UsuarioService` é o **cérebro** das operações com usuários. Ele cuida de
 - inativar contas (nunca apagar — para preservar o histórico);
 - converter o objeto do banco no DTO de resposta, **sem a senha**.
 
-A criptografia é feita pelo `PasswordEncoder` (BCrypt), configurado na `SecurityConfig`.
+A criptografia é feita pelo `PasswordEncoder` (BCrypt), configurado na `PasswordConfig`.
 
 ## Explicação linha por linha
 

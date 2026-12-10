@@ -10,12 +10,12 @@ Este DTO é o **formulário de login**. Ele carrega apenas o que o usuário digi
 acesso: o **login** e a **senha**.
 
 Depois que esses dados chegam, o sistema procura o usuário pelo login, compara a senha digitada
-com a senha criptografada do banco e, se estiver tudo certo, devolve um **token** de acesso
-(veja `TokenResponseDTO`).
+com a senha criptografada do banco e, se estiver tudo certo, devolve os **dados do usuário**
+(sem senha e sem token — a autenticação por JWT foi removida).
 
 É proposital que o formulário seja pequeno: quanto menos dados trafegam, menor o risco. E nenhum
-dado extra (como `id` ou `ativo`) é aceito, porque quem não está autenticado não deve influenciar
-nada além das próprias credenciais.
+dado extra (como `id` ou `ativo`) é aceito, porque o login serve apenas para conferir as
+credenciais.
 
 ## Explicação linha por linha
 

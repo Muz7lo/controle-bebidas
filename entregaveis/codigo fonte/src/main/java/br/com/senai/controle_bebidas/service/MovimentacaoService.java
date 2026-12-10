@@ -12,6 +12,7 @@ import br.com.senai.controle_bebidas.model.Usuario;
 import br.com.senai.controle_bebidas.repository.InsumoRepository;
 import br.com.senai.controle_bebidas.repository.MovimentacaoRepository;
 import br.com.senai.controle_bebidas.repository.SetorRepository;
+import br.com.senai.controle_bebidas.repository.UsuarioRepository;
 import br.com.senai.controle_bebidas.util.Validacao;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,24 +29,34 @@ public class MovimentacaoService {
     private final MovimentacaoRepository movimentacaoRepository;
     private final InsumoRepository insumoRepository;
     private final SetorRepository setorRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public MovimentacaoService(MovimentacaoRepository movimentacaoRepository,
                                InsumoRepository insumoRepository,
-                               SetorRepository setorRepository) {
+                               SetorRepository setorRepository,
+                               UsuarioRepository usuarioRepository) {
         this.movimentacaoRepository = movimentacaoRepository;
         this.insumoRepository = insumoRepository;
         this.setorRepository = setorRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Transactional
-    public MovimentacaoResponseDTO registrar(MovimentacaoRequestDTO dto, Usuario usuario) {
+    public MovimentacaoResponseDTO registrar(MovimentacaoRequestDTO dto) {
         Validacao.objetoObrigatorio(dto.getInsumoId(), "insumoId");
         Validacao.objetoObrigatorio(dto.getTipo(), "tipo");
         Validacao.objetoObrigatorio(dto.getQuantidade(), "quantidade");
+        Validacao.objetoObrigatorio(dto.getUsuarioId(), "usuarioId");
         Validacao.objetoObrigatorio(dto.getDataMovimentacao(), "dataMovimentacao");
 
         if (dto.getDataMovimentacao().isAfter(LocalDate.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "A data da movimentação não pode ser futura");
+        }
+
+        Usuario usuario = usuarioRepository.findById(dto.getUsuarioId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+        if (!Boolean.TRUE.equals(usuario.getAtivo())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Usuário inativo");
         }
 
         Insumo insumo = insumoRepository.findByIdForUpdate(dto.getInsumoId())

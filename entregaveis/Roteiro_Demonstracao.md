@@ -7,8 +7,9 @@ Projeto Integrador**.
 
 > **Antes de começar:** os scripts `schema.sql` e `data.sql` são executados na inicialização; ao
 > reiniciar a API, os dados voltam ao estado do seed. Faça a demonstração sem reiniciar o servidor.
-> Para autenticar, use `admin` / `admin123`, um usuário do seed (senha `admin123`) ou cadastre um
-> usuário novo.
+> Esta versão **não exige autenticação**: todas as rotas são públicas e não há token. O login serve
+> apenas para validar credenciais; use um usuário do seed (ex.: `joao.silva` / `admin123`) ou
+> cadastre um usuário novo.
 
 ## Preparação (antes de começar)
 
@@ -24,7 +25,9 @@ Projeto Integrador**.
    `entregaveis/postman/Controle-Bebidas-API.postman_collection.json`.
 5. Conferir as variáveis da coleção:
    - `baseUrl = http://localhost:8080/api`
-   - `login = admin` e `senha = admin123`
+   - `login = joao.silva` e `senha = admin123`
+   - `usuarioMovimentacaoId = 1` (gravada pelo login com um usuário ativo; é o `usuarioId` usado nas
+     movimentações)
    - `dataMovimentacao = 2026-11-05` e `validade = 2027-05-10` (são apenas valores de exemplo; se a
      data da demo exigir, ajuste `dataMovimentacao` para uma data não futura e `validade` para uma
      data posterior)
@@ -35,38 +38,38 @@ Projeto Integrador**.
      correspondentes).
    - `insumoExclusaoId = 1` aponta para o insumo do seed que possui histórico; é o ideal para
      demonstrar a inativação lógica (CT16).
-6. Executar `02 - POST /auth/login` com `admin` / `admin123` para gravar o token. Se quiser criar um
-   usuário de demonstração antes, execute `01 - POST /usuarios` primeiro e, para autenticar esse
-   usuário, ajuste as variáveis `login` e `senha` com os dados usados no cadastro.
+6. Executar `01 - POST /usuarios` para criar um usuário de demonstração e gravar `usuarioId`
+   (usado nas consultas/edições de usuário). O `02 - POST /auth/login` valida as credenciais e grava
+   `usuarioMovimentacaoId`, usado nas movimentações (o usuário criado em 01 é inativado pelo request
+   07 no fim dos testes de usuário).
 7. Deixar o `Relatorio_Testes.md` aberto como referência dos resultados esperados.
 
-> A coleção tem **27 requisições** para as **26 operações**: a operação 23 aparece como `23a`
-> (ENTRADA) e `23b` (SAÍDA).
+> A coleção tem **26 requisições** para as **25 operações**: a requisição `03` (`GET /usuarios/me`)
+> foi removida junto com a autenticação, e a operação 23 aparece como `23a` (ENTRADA) e `23b`
+> (SAÍDA). A numeração das demais requisições foi mantida para preservar as referências do roteiro.
 
 ## Roteiro sugerido
 
-### 1. Autenticação e proteção das rotas (2–3 min)
+### 1. Usuários e login (2–3 min)
 
-1. Executar `01 - POST /usuarios` e mostrar o `201` sem senha no corpo (CT01).
+1. Executar `01 - POST /usuarios` e mostrar o `201` sem senha no corpo (CT01). O script da coleção
+   grava o `usuarioId` criado, usado nas consultas/edições de usuário; as movimentações usam o
+   `usuarioMovimentacaoId` gravado pelo login.
 2. Para o CT02 (login duplicado), **não basta reenviar o request 01**: o corpo usa
    `{{$timestamp}}` e gera um login diferente a cada envio. Copie o login retornado no primeiro
    cadastro e envie manualmente o mesmo JSON duas vezes (ou reuse um login já existente) para
    mostrar o `409` com `Login já cadastrado`.
-3. Executar `02 - POST /auth/login` e mostrar o token, `tipo=Bearer` e `expiraEm=3600` (CT03).
-   Para autenticar o usuário criado no request 01, ajuste as variáveis `login` e `senha`; para usar o
-   administrador, mantenha `admin` / `admin123`.
-4. Executar `03 - GET /usuarios/me` e explicar que a identidade vem do JWT. O retorno é o usuário
-   autenticado no login (o `admin`, se você manteve as variáveis padrão; ou o usuário criado no
-   request 01, se ajustou `login` e `senha`).
-5. Executar `04 - GET /usuarios` **sem** o header `Authorization` (na aba Authorization, escolha
-   “No Auth” ou remova o Bearer) e mostrar o `401` (CT05).
-6. Para o CT04, execute `02` com senha errada e mostre o `401`. Opcionalmente, crie um usuário pelo
-   request 01, inative-o pelo request 07 (`DELETE`) usando o token do `admin` (para não invalidar o
-   token da demo) e tente o login novamente com o login e a senha cadastrados (ajuste as variáveis
-   `login`/`senha` ou envie o JSON manualmente): o retorno também é `401`.
+3. Executar `02 - POST /auth/login` e mostrar que a resposta traz apenas os dados do usuário
+   (`id`, `nome`, `login`, `ativo`), sem token (CT03 adaptado).
+4. Executar `04 - GET /usuarios` **sem** nenhum header de autenticação e mostrar o `200`, pois todas
+   as rotas são públicas (CT05 adaptado).
+5. Para o CT04, execute `02` com senha errada e mostre o `401`. Opcionalmente, crie um usuário pelo
+   request 01, inative-o pelo request 07 (`DELETE`) e tente o login novamente com o login e a senha
+   cadastrados: o retorno também é `401`.
 
-**Fala sugerida:** “A API é stateless; o token identifica o usuário em todas as requisições. A senha
-é armazenada com BCrypt e nunca é devolvida.”
+**Fala sugerida:** “A autenticação foi removida conforme o comunicado do professor. Todas as rotas
+são públicas, o login apenas valida as credenciais e a senha é armazenada com BCrypt e nunca é
+devolvida. O `usuarioId` da movimentação é informado no corpo da requisição.”
 
 ### 2. Cadastros básicos (3 min)
 
@@ -180,7 +183,7 @@ o registro é inativado para preservar as referências.”
 
 ### 7. Passagem rápida pelas operações restantes (2 min)
 
-Se o tempo permitir, execute as operações de CRUD que não foram destacadas acima, para cobrir as 26
+Se o tempo permitir, execute as operações de CRUD que não foram destacadas acima, para cobrir as 25
 operações do contrato:
 
 - `05 - GET /usuarios/{id}` e `06 - PUT /usuarios/{id}`: consultar e atualizar o usuário criado;
@@ -200,7 +203,7 @@ inativação lógica.
 Mostrar rapidamente:
 
 - Estrutura `controller → service → repository` e as entidades JPA.
-- `JwtAuthenticationFilter` e `SecurityConfig`.
+- `PasswordConfig` (BCrypt) e `AuthService` (validação de credenciais sem token).
 - `GlobalExceptionHandler` e o formato padronizado de erro.
 - `@Transactional` e o lock pessimista da movimentação: o repositório usa a consulta nativa
   `SELECT ... FOR UPDATE` em `findByIdForUpdate`, compatível com MySQL/MariaDB.
@@ -212,7 +215,7 @@ Mostrar rapidamente:
 
 | Pergunta | Resposta curta |
 | --- | --- |
-| Por que JWT e não sessão? | A API é stateless; o token carrega a identidade e expira em 3600 s. |
+| Por que não há autenticação? | O professor dispensou o uso de JWT; a autenticação foi removida e todas as rotas são públicas. O login apenas valida credenciais. |
 | Como a senha é protegida? | Hash BCrypt; o DTO de resposta nunca inclui senha ou hash. |
 | Como evitar saldo negativo em saídas simultâneas? | Transação + `findByIdForUpdate` com `SELECT ... FOR UPDATE` (consulta nativa) no insumo; a segunda operação relê o saldo e falha com 409. |
 | O que acontece se a saída for maior que o saldo? | 409, rollback integral, sem histórico e sem alteração de saldo. |
@@ -222,15 +225,15 @@ Mostrar rapidamente:
 | O que é exclusão lógica? | `ativo=false`, mantendo o registro e as referências históricas. |
 | Quando ocorre exclusão física? | Somente em setores, fornecedores e insumos sem vínculos; usuários sempre são inativados. |
 | Como funciona a busca de insumos? | Parcial por nome, sem diferenciar maiúsculas, com ordenação alfabética. |
-| Quais rotas são públicas? | `POST /api/usuarios` e `POST /api/auth/login`; as demais exigem Bearer token. |
-| Os usuários do seed autenticam? | Para a demonstração, use `admin` / `admin123` ou cadastre um usuário novo. |
+| Quais rotas são públicas? | Todas; não há rotas protegidas nem token. |
+| Os usuários do seed autenticam? | O login valida as credenciais; use `joao.silva` / `admin123` ou cadastre um usuário novo. |
 | O banco é recriado a cada inicialização? | Sim; os scripts `schema.sql` e `data.sql` são executados na subida e os dados voltam ao seed. Para produção, isso precisa ser ajustado. |
-| O que está fora do escopo? | Front-end/telas, perfis de acesso, renovação de token, notificações, compras/pedidos, estornos, saldo/vencimento por lote, relatórios PDF/Excel e integrações externas. |
+| O que está fora do escopo? | Front-end/telas, autenticação/JWT, perfis de acesso, notificações, compras/pedidos, estornos, saldo/vencimento por lote, relatórios PDF/Excel e integrações externas. |
 
 ## Checklist do enunciado
 
-- [x] Cadastro de usuário e login retornando token JWT.
-- [x] Bloqueio de endpoint sem autenticação.
+- [x] Cadastro de usuário e login validando credenciais (sem token).
+- [x] Acesso público aos endpoints (autenticação removida).
 - [x] Cadastros e consultas de setores, fornecedores e insumos.
 - [x] Pesquisa ordenada e consulta de registros inativos.
 - [x] Entrada, saída e conferência do saldo após cada operação.

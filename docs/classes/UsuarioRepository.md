@@ -25,7 +25,7 @@ abaixo são consultas específicas, geradas automaticamente pelo Spring a partir
 | 1 | Declara que a interface pertence ao pacote `repository`. |
 | 9 | Declara a interface `UsuarioRepository` herdando de `JpaRepository<Usuario, Long>`: operações prontas para `Usuario`, identificado por `Long`. |
 | 11 | `findByLogin`: procura um usuário pelo login. Devolve um `Optional<Usuario>`, um "pacote" que pode conter o usuário ou estar vazio se não existir. É usado no momento do login. |
-| 13 | `existsByLogin`: responde `true`/`false` se aquele login já está cadastrado. Serve para bloquear logins duplicados e para o `DataLoader` não recriar o admin. |
+| 13 | `existsByLogin`: responde `true`/`false` se aquele login já está cadastrado. Serve para bloquear logins duplicados no cadastro e na edição de usuário. |
 | 15 | `findByAtivoOrderByIdAsc`: lista usuários filtrando por situação (ativos ou bloqueados), em ordem de cadastro. |
 | 17 | `findAllByOrderByIdAsc`: lista **todos** os usuários em ordem de cadastro. |
 | 18 | Fecha a interface. |

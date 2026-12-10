@@ -1,19 +1,9 @@
 {
   "info": {
     "_postman_id": "b7c1c0de-0001-4a2b-9c3d-000000000001",
-    "name": "Controle de Bebidas — API REST (26 operações)",
-    "description": "Coleção com as 26 operações do Contrato Técnico da API REST — Indústria de Bebidas.\n\n**Base URL:** `http://localhost:8080/api`\n\n**Autenticação:** as requisições 01 (POST /usuarios) e 02 (POST /auth/login) são públicas. As demais usam `Authorization: Bearer {{token}}`; o token é gravado automaticamente pelo script da requisição 02.\n\n**Usuários de teste:** use `admin` / `admin123` (criado pelo DataLoader), um dos usuários do seed (senha `admin123`) ou cadastre um usuário na requisição 01.\n\n**Ordem sugerida:** 01 → 02 → cadastros (setores, fornecedores, insumos) → movimentações → consultas → PUT/DELETE. Para o CT16 (exclusão com histórico), execute as movimentações antes do DELETE de insumo.\n\n**Observação:** a pasta 5 possui dois POST /movimentacoes (ENTRADA e SAÍDA) porque o contrato usa o mesmo endpoint para os dois cenários; são 27 requisições para 26 operações.",
+    "name": "Controle de Bebidas — API REST (25 operações)",
+    "description": "Coleção com as 25 operações do Contrato Técnico da API REST — Indústria de Bebidas.\n\n**Base URL:** `http://localhost:8080/api`\n\n**Autenticação:** removida conforme comunicado do professor. Todas as requisições são públicas e não há token. A requisição 02 valida login/senha, devolve os dados do usuário e grava o `usuarioMovimentacaoId`; o `usuarioId` das movimentações é informado no corpo (gravado automaticamente pela requisição 02, que autentica um usuário ativo).\n\n**Usuários de teste:** use um dos usuários do seed (`joao.silva` / `admin123`, por exemplo) ou cadastre um usuário na requisição 01. Não há mais criação automática do usuário `admin`.\n\n**Ordem sugerida:** 01 → 02 → cadastros (setores, fornecedores, insumos) → movimentações → consultas → PUT/DELETE. Para o CT16 (exclusão com histórico), execute as movimentações antes do DELETE de insumo.\n\n**Observação:** a requisição `03` (`GET /usuarios/me`) foi removida junto com a autenticação, e a pasta 5 possui dois POST /movimentacoes (ENTRADA e SAÍDA) porque o contrato usa o mesmo endpoint para os dois cenários; são 26 requisições para 25 operações.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{token}}",
-        "type": "string"
-      }
-    ]
   },
   "variable": [
     {
@@ -21,12 +11,8 @@
       "value": "http://localhost:8080/api"
     },
     {
-      "key": "token",
-      "value": ""
-    },
-    {
       "key": "login",
-      "value": "admin"
+      "value": "joao.silva"
     },
     {
       "key": "senha",
@@ -47,6 +33,10 @@
     {
       "key": "usuarioLogin",
       "value": "joao.silva"
+    },
+    {
+      "key": "usuarioMovimentacaoId",
+      "value": "1"
     },
     {
       "key": "setorId",
@@ -100,7 +90,7 @@
   "item": [
     {
       "name": "1. Autenticação e usuários",
-      "description": "POST /usuarios e POST /auth/login são públicos; os demais exigem Bearer token.",
+      "description": "Todas as rotas são públicas: a autenticação por JWT foi removida. O login apenas valida credenciais.",
       "item": [
         {
           "name": "01 - POST /usuarios (cadastro público)",
@@ -155,7 +145,7 @@
           ]
         },
         {
-          "name": "02 - POST /auth/login (token JWT)",
+          "name": "02 - POST /auth/login (validação de credenciais)",
           "request": {
             "method": "POST",
             "header": [
@@ -175,7 +165,7 @@
                 "login"
               ]
             },
-            "description": "CT03 — Login público.\n\nUse `admin` / `admin123` (criado pelo DataLoader) ou um usuário cadastrado na requisição 01. Salva o token automaticamente na variável `token`.",
+            "description": "CT03 - Login público, sem emissão de token.\n\nUse um usuário do seed (`joao.silva` / `admin123`, por exemplo) ou um usuário cadastrado na requisição 01. A resposta traz apenas os dados do usuário (`id`, `nome`, `login`, `ativo`).",
             "auth": {
               "type": "noauth"
             },
@@ -198,40 +188,10 @@
                 "exec": [
                   "pm.test(\"Status HTTP 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set(\"token\", body.token);",
-                  "pm.test(\"Tipo Bearer\", () => pm.expect(body.tipo).to.eql(\"Bearer\"));",
-                  "pm.test(\"Expira em 3600s\", () => pm.expect(Number(body.expiraEm)).to.eql(3600));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "03 - GET /usuarios/me",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/usuarios/me",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "usuarios",
-                "me"
-              ]
-            },
-            "description": "Identidade obtida do JWT, nunca de um ID enviado pelo cliente."
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status HTTP 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Retorna o usuário do token\", () => pm.expect(pm.response.json()).to.have.property(\"id\"));"
+                  "pm.collectionVariables.set(\"usuarioMovimentacaoId\", body.id);",
+                  "pm.test(\"Resposta não expõe senha\", () => pm.expect(body).to.not.have.property(\"senha\"));",
+                  "pm.test(\"Resposta não expõe token\", () => pm.expect(body).to.not.have.property(\"token\"));",
+                  "pm.test(\"Retorna dados do usuário\", () => pm.expect(body).to.have.property(\"id\"));"
                 ]
               }
             }
@@ -1009,10 +969,10 @@
                 "movimentacoes"
               ]
             },
-            "description": "CT09/CT22 — Entrada pode trazer lote e validade opcionais. `dataMovimentacao` não pode ser futura; validade não pode ser anterior à data.\n\nO `usuarioId` vem do JWT e o `dataRegistro` é gerado pelo servidor.",
+            "description": "CT09/CT22 — Entrada pode trazer lote e validade opcionais. `dataMovimentacao` não pode ser futura; validade não pode ser anterior à data.\n\nO `usuarioId` é obrigatório no corpo (a autenticação foi removida) e precisa existir e estar ativo; a coleção usa o id do usuário autenticado na requisição 02 (`usuarioMovimentacaoId`). O `dataRegistro` é gerado pelo servidor.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"insumoId\": {{insumoId}},\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 1000,\n  \"dataMovimentacao\": \"{{dataMovimentacao}}\",\n  \"lote\": \"PET-001\",\n  \"validade\": \"{{validade}}\"\n}",
+              "raw": "{\n  \"insumoId\": {{insumoId}},\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 1000,\n  \"usuarioId\": {{usuarioMovimentacaoId}},\n  \"dataMovimentacao\": \"{{dataMovimentacao}}\",\n  \"lote\": \"PET-001\",\n  \"validade\": \"{{validade}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1056,10 +1016,10 @@
                 "movimentacoes"
               ]
             },
-            "description": "CT10 — Saída exige `setorId` ativo e NÃO aceita lote/validade. Saída maior que o saldo deve retornar 409 sem efeitos parciais (CT11).",
+            "description": "CT10 — Saída exige `setorId` ativo e NÃO aceita lote/validade. Saída maior que o saldo deve retornar 409 sem efeitos parciais (CT11).\n\nO `usuarioId` é obrigatório no corpo e precisa existir e estar ativo; a coleção usa o id do usuário autenticado na requisição 02 (`usuarioMovimentacaoId`).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"insumoId\": {{insumoId}},\n  \"tipo\": \"SAIDA\",\n  \"quantidade\": 300,\n  \"setorId\": {{setorSaidaId}},\n  \"dataMovimentacao\": \"{{dataMovimentacao}}\"\n}",
+              "raw": "{\n  \"insumoId\": {{insumoId}},\n  \"tipo\": \"SAIDA\",\n  \"quantidade\": 300,\n  \"setorId\": {{setorSaidaId}},\n  \"usuarioId\": {{usuarioMovimentacaoId}},\n  \"dataMovimentacao\": \"{{dataMovimentacao}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

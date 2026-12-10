@@ -23,22 +23,27 @@ altere `spring.datasource.url`, `spring.datasource.username` e `spring.datasourc
 
 O schema e os dados de demonstração ficam em `src/main/resources/db/` e são aplicados na
 inicialização. **Atenção:** o `schema.sql` atual recria as tabelas com `DROP TABLE` a cada
-inicialização, portanto os dados voltam ao estado do seed quando a API reinicia. Consulte
-`entregaveis/PENDENCIAS.md` para o alinhamento pendente.
+inicialização, portanto os dados voltam ao estado do seed quando a API reinicia.
 
 Para rodar os testes sem MySQL, copie `entregaveis/exemplos/application-test.properties` para
 `src/test/resources/application.properties` e execute `mvnw.cmd test`.
 
-Os usuários do seed (`joao.silva`, `maria.santos`, etc.) estão com hash placeholder no código atual
-e não autenticam. Use `admin` / `admin123`, criado pelo `DataLoader`, ou cadastre um usuário novo
-pela API.
+Os usuários do seed (`joao.silva`, `maria.santos`, etc.) usam a senha `admin123` nesta versão de
+demonstração/desenvolvimento. Para o login, use `joao.silva` / `admin123` (usuário do seed) ou
+cadastre um usuário novo pela API.
 
-## Autenticação
+## Login e autenticação
 
-`POST /api/usuarios` e `POST /api/auth/login` são públicos. Os demais endpoints exigem
-`Authorization: Bearer <JWT>`. O token expira em 3600 segundos.
+Esta versão **não exige autenticação**: todos os endpoints são públicos e não há token JWT.
 
-Exemplo:
+`POST /api/auth/login` continua disponível apenas para validar login/senha e devolver os dados do
+usuário (`200`), ou `401` para credenciais inválidas. O endpoint `GET /api/usuarios/me` foi removido
+junto com a autenticação.
+
+Como não há usuário autenticado, o `POST /api/movimentacoes` recebe o campo obrigatório `usuarioId`
+no corpo da requisição. O usuário precisa existir e estar ativo.
+
+Exemplos:
 
 ```bash
 curl -X POST http://localhost:8080/api/usuarios \
@@ -47,7 +52,11 @@ curl -X POST http://localhost:8080/api/usuarios \
 
 curl -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"login":"admin","senha":"admin123"}'
+  -d '{"login":"joao.silva","senha":"admin123"}'
+
+curl -X POST http://localhost:8080/api/movimentacoes \
+  -H "Content-Type: application/json" \
+  -d '{"insumoId":1,"tipo":"ENTRADA","quantidade":100,"usuarioId":1,"dataMovimentacao":"2026-12-08"}'
 ```
 
 ## Endpoints
@@ -56,7 +65,6 @@ curl -X POST http://localhost:8080/api/auth/login \
 | --- | --- |
 | POST | `/api/usuarios` |
 | POST | `/api/auth/login` |
-| GET | `/api/usuarios/me` |
 | GET | `/api/usuarios` |
 | GET | `/api/usuarios/{id}` |
 | PUT | `/api/usuarios/{id}` |

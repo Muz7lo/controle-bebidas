@@ -8,14 +8,15 @@
 | Disciplina | Programação de Aplicativos |
 | Equipe | Eduardo Ribeiro |
 | Data da execução | 08/12/2026 |
-| Ambiente | API local Spring Boot 4.2.0 (Java 25.0.5.1, compilação target 17); MySQL/MariaDB do XAMPP nos prints do Postman; H2 2.5.252 em memória nos testes locais; Postman |
+| Ambiente | API local Spring Boot 4.2.0 (Java 26.0.2.1, compilação target 17); MySQL/MariaDB do XAMPP nos prints do Postman; H2 2.5.252 em memória nos testes locais; Postman |
 | Versão avaliada | entrega de 08/12/2026 |
 
 ## 2. Objetivo
 
-Registrar a execução dos casos mínimos de aceitação **CT01 a CT22**, das **26 operações** do
+Registrar a execução dos casos mínimos de aceitação **CT01 a CT22**, das **25 operações** do
 Contrato Técnico da API REST e dos **testes negativos adicionais**, com resultado esperado,
-resultado observado e evidência.
+resultado observado e evidência. A autenticação por JWT foi removida conforme comunicado do
+professor; `GET /api/usuarios/me` deixou de existir e o login apenas valida credenciais.
 
 Os resultados foram obtidos nos testes manuais com Postman, confrontados com o Contrato Técnico
 (versão 1.0) e com o Enunciado do Projeto Integrador. As evidências em print estão em
@@ -25,16 +26,21 @@ identificados na coluna de evidência.
 ## 3. Ambiente e preparação
 
 - Base URL: `http://localhost:8080/api`.
-- Autenticação: o token é obtido em `POST /auth/login` e enviado como
-  `Authorization: Bearer <token>`. Nos prints, foi usado o usuário `duduu`, cadastrado no request 01;
-  nos testes locais, foi usado `admin` / `admin123`, criado pelo `DataLoader`.
+- Autenticação: **removida** conforme comunicado do professor. Todas as rotas são públicas e não há
+  token. `POST /auth/login` apenas valida login/senha e devolve os dados do usuário.
+  Nos prints antigos, foi usado o usuário `duduu`, cadastrado no request 01, e o token JWT da versão
+  anterior. Nos testes locais e na execução atual da coleção, foram usados usuários do seed
+  (`joao.silva` / `admin123`) ou usuários cadastrados pela API.
 - Os prints foram gerados em 08/12/2026 com o MySQL/MariaDB do XAMPP.
 - Os testes sem print foram executados em 08/12/2026 com H2 em memória no modo MySQL
   (`MODE=MySQL`, `ddl-auto=create-drop`, `spring.sql.init.mode=never`), com os dados criados via API.
-- A coleção Postman possui **27 requisições** para as **26 operações**: a operação 23 aparece como
-  `23a` (ENTRADA) e `23b` (SAÍDA).
-- Para autenticar, use `admin` / `admin123` (criado automaticamente), um dos usuários do seed (senha
-  `admin123`) ou cadastre um usuário novo pelo request 01.
+- A coleção Postman possui **26 requisições** para as **25 operações**: a requisição `03`
+  (`GET /usuarios/me`) foi removida junto com a autenticação, e a operação 23 aparece como `23a`
+  (ENTRADA) e `23b` (SAÍDA).
+- O `usuarioId` das movimentações passou a ser enviado no corpo da requisição; nos prints antigos
+  ele era obtido do JWT.
+- Para o login, use um dos usuários do seed (`joao.silva`, `maria.santos`, etc., senha `admin123`)
+  ou cadastre um usuário novo pelo request 01.
 - Os scripts `schema.sql` e `data.sql` são executados na inicialização; ao reiniciar a API, os dados
   voltam ao estado do seed.
 - Evidências: pasta `entregaveis/postman/Evidências/`. Os nomes dos arquivos são citados nas
@@ -46,9 +52,9 @@ identificados na coluna de evidência.
 | --- | --- | --- | --- | --- |
 | **CT01** | `POST /usuarios` com nome, login e senha válidos | `201`; corpo sem `senha`/hash; `ativo=true` | `201 Created`; `id=7`, `login=duduu`, `ativo=true`, sem `senha`/hash. | `01 — Cadastrar usuário.png` |
 | **CT02** | Repetir o `POST /usuarios` com o mesmo login | `409` com mensagem de login já cadastrado | `409 Conflict`; mensagem `Login já cadastrado`. | Execução local (H2) |
-| **CT03** | `POST /auth/login` com credenciais corretas | `200`; `token` JWT, `tipo=Bearer`, `expiraEm=3600` | `200 OK`; JWT retornado, `tipo=Bearer`, `expiraEm=3600`. | `02 — Fazer login.png` |
+| **CT03** | `POST /auth/login` com credenciais corretas | `200`; dados do usuário, sem token e sem senha | `200 OK`; retornou `id`, `nome`, `login` e `ativo`, sem `token` e sem `senha`. | Execução local (H2) |
 | **CT04** | Login com senha errada e login com usuário inativo | `401` em ambos | `401 Unauthorized` nos dois cenários; mensagem `Credenciais inválidas`. | Execução local (H2) |
-| **CT05** | `GET /usuarios` ou outro endpoint protegido sem `Authorization` | `401` | `401 Unauthorized`; mensagem `Autenticação necessária`. | `0.1Autenticação necessaria.png` |
+| **CT05** | `GET /usuarios` sem header de autenticação | `200` (rota pública, pois a autenticação foi removida) | `200 OK`; a listagem foi retornada sem credenciais. | Execução local (H2) |
 | **CT06** | `POST /setores` e `POST /fornecedores` válidos; depois `GET` por ID | `201` nos cadastros e `200` nas consultas; registros persistidos | `201` no setor e no fornecedor; `200` nas consultas por ID; registros persistidos. | `08 — Cadastrar setor.png`, `10 — Consultar setor por ID.png`, `13 — Cadastrar fornecedor.png`, `15 — Consultar fornecedor por ID.png` |
 | **CT07** | `POST /insumos` sem enviar `quantidadeAtual` | `201`; `quantidadeAtual=0` | `201 Created`; `quantidadeAtual=0`. | `18 — Cadastrar insumo.png` |
 | **CT08** | `GET /insumos?nome=garrafa&ativo=todos` | `200`; busca parcial, sem diferenciar maiúsculas; ordem alfabética | `200 OK`; o print 19 mostra a listagem de insumos; a busca parcial por “garrafa”, sem diferenciar maiúsculas, e a ordenação por nome foram confirmadas nos testes locais (três resultados). | `19 — Listar insumos.png` (listagem) + execução local (busca) |
@@ -83,51 +89,56 @@ identificados na coluna de evidência.
 - **CT20:** executado com duas requisições HTTP concorrentes; o resultado foi uma `201` e uma `409`,
   com saldo final 20.
 
-## 5. Cobertura das 26 operações
+## 5. Cobertura das 25 operações
 
 | # | Método | Rota | Request da coleção | Status esperado | Status observado | Evidência |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | POST | `/api/usuarios` | 01 | `201` | `201 ✅` | `01 — Cadastrar usuário.png` |
-| 2 | POST | `/api/auth/login` | 02 | `200` | `200 ✅` | `02 — Fazer login.png` |
-| 3 | GET | `/api/usuarios/me` | 03 | `200` | `200 ✅` | `03 — Consultar usuário autenticado.png` |
-| 4 | GET | `/api/usuarios` | 04 | `200` | `200 ✅` | `04 — Listar usuários.png` |
-| 5 | GET | `/api/usuarios/{id}` | 05 | `200` | `200 ✅` | `05 — Consultar usuário por ID.png` |
-| 6 | PUT | `/api/usuarios/{id}` | 06 | `200` | `200 ✅` | `06 — Atualizar usuário.png` |
-| 7 | DELETE | `/api/usuarios/{id}` | 07 | `204` | `204 ✅` | Execução local (H2) |
-| 8 | POST | `/api/setores` | 08 | `201` | `201 ✅` | `08 — Cadastrar setor.png` |
-| 9 | GET | `/api/setores` | 09 | `200` | `200 ✅` | `09 — Listar setores.png` |
-| 10 | GET | `/api/setores/{id}` | 10 | `200` | `200 ✅` | `10 — Consultar setor por ID.png` |
-| 11 | PUT | `/api/setores/{id}` | 11 | `200` | `200 ✅` | `11 — Atualizar setor.png` |
-| 12 | DELETE | `/api/setores/{id}` | 12 | `204` | `204 ✅` | `12 — Excluir ou inativar setor.png` |
-| 13 | POST | `/api/fornecedores` | 13 | `201` | `201 ✅` | `13 — Cadastrar fornecedor.png` |
-| 14 | GET | `/api/fornecedores` | 14 | `200` | `200 ✅` | `14 — Listar fornecedores.png` |
-| 15 | GET | `/api/fornecedores/{id}` | 15 | `200` | `200 ✅` | `15 — Consultar fornecedor por ID.png` |
-| 16 | PUT | `/api/fornecedores/{id}` | 16 | `200` | `200 ✅` | `16 — Atualizar fornecedor.png` |
-| 17 | DELETE | `/api/fornecedores/{id}` | 17 | `204` | `204 ✅` | `17 — Excluir ou inativar fornecedor.png` |
-| 18 | POST | `/api/insumos` | 18 | `201` | `201 ✅` | `18 — Cadastrar insumo.png` |
-| 19 | GET | `/api/insumos` | 19 | `200` | `200 ✅` | `19 — Listar insumos.png` |
-| 20 | GET | `/api/insumos/{id}` | 20 | `200` | `200 ✅` | `20 — Consultar insumo por ID.png` |
-| 21 | PUT | `/api/insumos/{id}` | 21 | `200` | `200 ✅` | `21 — Atualizar insumo.png` |
-| 22 | DELETE | `/api/insumos/{id}` | 22 | `204` | `204 ✅` | `22 — Excluir ou inativar insumo.png` |
-| 23 | POST | `/api/movimentacoes` | 23a (ENTRADA) e 23b (SAÍDA) | `201` | `201 ✅` | `23 — Registrar ENTRADA.png` e `24 — Registrar SAÍDA.png` |
-| 24 | GET | `/api/movimentacoes` | 24 | `200` | `200 ✅` | `25 — Consultar histórico de movimentações.png` |
-| 25 | GET | `/api/movimentacoes/{id}` | 25 | `200` | `200 ✅` | `26 — Consultar histórico de movimentações por id.png` |
-| 26 | GET | `/api/alertas/estoque` | 26 | `200` | `200 ✅` | Execução local (H2) |
+| 2 | POST | `/api/auth/login` | 02 | `200` | `200 ✅` | Execução local (H2) |
+| 3 | GET | `/api/usuarios` | 04 | `200` | `200 ✅` | `04 — Listar usuários.png` |
+| 4 | GET | `/api/usuarios/{id}` | 05 | `200` | `200 ✅` | `05 — Consultar usuário por ID.png` |
+| 5 | PUT | `/api/usuarios/{id}` | 06 | `200` | `200 ✅` | `06 — Atualizar usuário.png` |
+| 6 | DELETE | `/api/usuarios/{id}` | 07 | `204` | `204 ✅` | Execução local (H2) |
+| 7 | POST | `/api/setores` | 08 | `201` | `201 ✅` | `08 — Cadastrar setor.png` |
+| 8 | GET | `/api/setores` | 09 | `200` | `200 ✅` | `09 — Listar setores.png` |
+| 9 | GET | `/api/setores/{id}` | 10 | `200` | `200 ✅` | `10 — Consultar setor por ID.png` |
+| 10 | PUT | `/api/setores/{id}` | 11 | `200` | `200 ✅` | `11 — Atualizar setor.png` |
+| 11 | DELETE | `/api/setores/{id}` | 12 | `204` | `204 ✅` | `12 — Excluir ou inativar setor.png` |
+| 12 | POST | `/api/fornecedores` | 13 | `201` | `201 ✅` | `13 — Cadastrar fornecedor.png` |
+| 13 | GET | `/api/fornecedores` | 14 | `200` | `200 ✅` | `14 — Listar fornecedores.png` |
+| 14 | GET | `/api/fornecedores/{id}` | 15 | `200` | `200 ✅` | `15 — Consultar fornecedor por ID.png` |
+| 15 | PUT | `/api/fornecedores/{id}` | 16 | `200` | `200 ✅` | `16 — Atualizar fornecedor.png` |
+| 16 | DELETE | `/api/fornecedores/{id}` | 17 | `204` | `204 ✅` | `17 — Excluir ou inativar fornecedor.png` |
+| 17 | POST | `/api/insumos` | 18 | `201` | `201 ✅` | `18 — Cadastrar insumo.png` |
+| 18 | GET | `/api/insumos` | 19 | `200` | `200 ✅` | `19 — Listar insumos.png` |
+| 19 | GET | `/api/insumos/{id}` | 20 | `200` | `200 ✅` | `20 — Consultar insumo por ID.png` |
+| 20 | PUT | `/api/insumos/{id}` | 21 | `200` | `200 ✅` | `21 — Atualizar insumo.png` |
+| 21 | DELETE | `/api/insumos/{id}` | 22 | `204` | `204 ✅` | `22 — Excluir ou inativar insumo.png` |
+| 22 | POST | `/api/movimentacoes` | 23a (ENTRADA) e 23b (SAÍDA) | `201` | `201 ✅` | `23 — Registrar ENTRADA.png` e `24 — Registrar SAÍDA.png` |
+| 23 | GET | `/api/movimentacoes` | 24 | `200` | `200 ✅` | `25 — Consultar histórico de movimentações.png` |
+| 24 | GET | `/api/movimentacoes/{id}` | 25 | `200` | `200 ✅` | `26 — Consultar histórico de movimentações por id.png` |
+| 25 | GET | `/api/alertas/estoque` | 26 | `200` | `200 ✅` | Execução local (H2) |
 
-> A operação 23 aparece duas vezes na coleção (23a e 23b) porque o contrato usa o mesmo endpoint
-> para ENTRADA e SAÍDA. São 27 requisições que cobrem as 26 operações.
+> A requisição `03` da coleção foi removida junto com `GET /api/usuarios/me`; por isso a coluna
+> “Request da coleção” salta de 02 para 04. A numeração das demais requisições foi mantida para
+> preservar as referências do roteiro. A operação 22 aparece duas vezes na coleção (23a e 23b)
+> porque o contrato usa o mesmo endpoint para ENTRADA e SAÍDA. São 26 requisições para 25 operações.
 
 ### Cobertura das evidências
 
 - A pasta `entregaveis/postman/Evidências/` reúne os prints das operações executadas no Postman.
-- As operações 7 e 26 foram validadas por execução local e estão identificadas na tabela.
+- Os prints `0.1`, `02` e `03` foram removidos por pertencerem à versão anterior com JWT
+  (autenticação obrigatória, login com token e `GET /usuarios/me`); os casos correspondentes estão
+  comprovados por execução local.
+- As operações 25 (alertas) e os casos CT sem print foram validados por execução local e estão
+  identificados na tabela.
 - Os casos CT sem print foram executados localmente e registrados na coluna “Resultado observado”.
 
 ## 6. Testes negativos adicionais
 
 | Teste | Requisição / alteração | Resultado esperado | Resultado observado | Evidência |
 | --- | --- | --- | --- | --- |
-| Token inválido | `GET /usuarios` com token adulterado | `401` | `401 Unauthorized`; `Autenticação necessária`. ✅ | Execução local (H2) |
+| Token inválido | `GET /usuarios` com token adulterado | `200` (rota pública, pois a autenticação foi removida) | `200 OK`; o token foi ignorado. ✅ | Execução local (H2) |
 | Recurso inexistente | `GET /insumos/999999` | `404` | `404 Not Found`; `Insumo não encontrado`. ✅ | Execução local (H2) |
 | Parâmetro `ativo` inválido | `GET /setores?ativo=xyz` | `400` | `400 Bad Request`; `Parâmetro ativo inválido`. ✅ | Execução local (H2) |
 | Período invertido | `GET /movimentacoes?dataInicio=2026-12-01&dataFim=2026-11-01` | `400` | `400 Bad Request`; `A data de início não pode ser posterior à data de fim`. ✅ | Execução local (H2) |
@@ -138,42 +149,43 @@ identificados na coluna de evidência.
 | Unidade inválida | `POST /insumos` com `unidadeMedida=CAIXA` | `400` | `400 Bad Request`; `Requisição inválida`. ✅ | Execução local (H2) |
 | UN fracionada | `POST /movimentacoes` de insumo UN com quantidade `1.5` | `400` | `400 Bad Request`; `Para a unidade UN, a quantidade deve ser inteira`. ✅ | Execução local (H2) |
 | Validade anterior | ENTRADA com `validade` menor que `dataMovimentacao` | `400` | `400 Bad Request`; `A validade não pode ser anterior à data da movimentação`. ✅ | Execução local (H2) |
-| Movimentação imutável | `PUT` ou `DELETE /movimentacoes/{id}` | `405` | `500 Internal Server Error`; `Erro interno do servidor` nos dois métodos. ❌ | Execução local (H2) |
+| Movimentação imutável | `PUT` ou `DELETE /movimentacoes/{id}` | `405` | `405 Method Not Allowed`; `Método não suportado` nos dois métodos. ✅ | Execução local (H2) |
 
-**Falha identificada:** o contrato não define endpoints de alteração/exclusão de movimentações
-(RN-07 do enunciado); para métodos não suportados, o retorno esperado é
-`405 Method Not Allowed`. Como não há mapeamento para `PUT`/`DELETE` em `/api/movimentacoes/{id}`,
-o Spring lança `HttpRequestMethodNotSupportedException`, mas o `GlobalExceptionHandler` a captura
-pelo handler genérico `Exception` e devolve `500`. Correção sugerida: adicionar um handler
-específico para `HttpRequestMethodNotSupportedException` retornando `405`, por exemplo:
+**Correção aplicada:** o contrato não define endpoints de alteração/exclusão de movimentações
+(RN-07 do enunciado); para métodos não suportados, o retorno esperado é `405 Method Not Allowed`.
+Como não há mapeamento para `PUT`/`DELETE` em `/api/movimentacoes/{id}`, o Spring lança
+`HttpRequestMethodNotSupportedException`. O `GlobalExceptionHandler` agora possui um handler
+específico que devolve `405`:
 
 ```java
 @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-public ResponseEntity<ErroResponse> tratarMetodoNaoPermitido() {
-    return resposta(HttpStatus.METHOD_NOT_ALLOWED, "Método não permitido");
+public ResponseEntity<ErroResponse> tratarMetodoNaoSuportado() {
+    return resposta(HttpStatus.METHOD_NOT_ALLOWED, "Método não suportado");
 }
 ```
+
+O mesmo tratamento foi aplicado a rota inexistente (`404`), `Content-Type` não suportado (`415`) e
+`Accept` não suportado (`406`), evitando que erros do cliente caiam no `500` genérico.
 
 ## 7. Resumo
 
 | Indicador | Total | ✅ Atende | ❌ Falha | ⏳ Pendente |
 | --- | --- | --- | --- | --- |
 | Casos CT01–CT22 | 22 | 22 | 0 | 0 |
-| Operações do contrato | 26 | 26 | 0 | 0 |
-| Testes negativos adicionais | 12 | 11 | 1 | 0 |
-| **Total** | **60** | **59** | **1** | **0** |
+| Operações do contrato | 25 | 25 | 0 | 0 |
+| Testes negativos adicionais | 12 | 12 | 0 | 0 |
+| **Total** | **59** | **59** | **0** | **0** |
 
-**Conclusão:** a API atende aos 22 casos mínimos de aceitação e às 26 operações do contrato, com os
-status HTTP e os comportamentos previstos. Dos 12 testes negativos adicionais, 11 passaram. A não
-conformidade encontrada é o retorno `500` (em vez de `405`) para `PUT`/`DELETE` em
-`/movimentacoes/{id}`, causada pela ausência de handler específico para método não suportado. A
-correção é pontual e está descrita na seção 6.
+**Conclusão:** a API atende aos 22 casos mínimos de aceitação, às 25 operações do contrato e aos 12
+testes negativos adicionais, com os status HTTP e os comportamentos previstos. O retorno `405` para
+métodos não suportados foi corrigido no `GlobalExceptionHandler`.
 
 ## 8. Como reproduzir os testes
 
 1. Inicie o MySQL/MariaDB do XAMPP e a API (`mvnw.cmd spring-boot:run`).
 2. Importe `entregaveis/postman/Controle-Bebidas-API.postman_collection.json` no Postman.
-3. Execute primeiro `01 - POST /usuarios` e `02 - POST /auth/login` para gravar as variáveis.
+3. Execute primeiro `01 - POST /usuarios` (grava `usuarioId`) e `02 - POST /auth/login` (valida as
+   credenciais e grava `usuarioMovimentacaoId`, usado nas movimentações).
 4. Execute as requisições na ordem sugerida em `entregaveis/Roteiro_Demonstracao.md`.
 5. Para cada operação, confira o status e o corpo e salve o print em
    `entregaveis/postman/Evidências/`.

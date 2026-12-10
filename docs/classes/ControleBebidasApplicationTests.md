@@ -46,7 +46,7 @@ dizer "não tenho nada a verificar agora que o motor já ligou".
 |---|---|
 | Regras de negócio (saldo, validações) | Isso exigiria testes específicos por serviço. |
 | Endpoints da API | Precisaria de testes de integração chamando as rotas. |
-| Segurança e login | Precisaria de testes com tokens. |
+| Segurança e login | Precisaria de testes de credenciais; a autenticação por JWT foi removida. |
 
 Ele é o ponto de partida. Em um projeto maduro, cada serviço teria seus próprios testes cobrindo
 os casos importantes — especialmente o cálculo de saldo, que é o ponto mais crítico do sistema.

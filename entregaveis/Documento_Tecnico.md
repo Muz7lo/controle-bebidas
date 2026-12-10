@@ -12,30 +12,29 @@
 
 ## 2. Objetivo e escopo
 
-A API permite autenticação de usuários, cadastro e manutenção de setores, fornecedores e insumos,
+A API permite cadastro e manutenção de usuários (com login validando credenciais, sem token),
+cadastro e manutenção de setores, fornecedores e insumos,
 registro de entradas e saídas de estoque, consulta do histórico de movimentações e emissão de
 alertas de estoque crítico.
 
-Não fazem parte do escopo: front-end, telas, notificações, compras, perfis de acesso, renovação de
-token, estornos, saldo por lote e relatórios em PDF/Excel.
+Não fazem parte do escopo: front-end, telas, notificações, compras, perfis de acesso, autenticação
+por JWT, estornos, saldo por lote e relatórios em PDF/Excel.
 
 ## 3. Ferramentas e versões
 
 | Ferramenta / biblioteca | Versão |
 | --- | --- |
 | Java (compilação) | 17 (`java.version` no `pom.xml`) |
-| JDK usado no ambiente de desenvolvimento | 25.0.5.1 |
+| JDK usado no ambiente de desenvolvimento | 26.0.2.1 |
 | Spring Boot | 4.2.0 |
 | Spring Web MVC | gerenciado pelo Spring Boot |
 | Spring Data JPA | gerenciado pelo Spring Boot |
-| Spring Security | gerenciado pelo Spring Boot |
 | Hibernate ORM | 7.4.15.Final |
 | Maven Wrapper | 3.3.4 (Maven 3.10.1) |
 | MySQL Connector/J | gerenciado pelo Spring Boot |
 | MySQL / MariaDB (XAMPP) | banco local `industria_bebidas` |
 | H2 | 2.5.252 (testes automatizados) |
-| JJWT (API, impl, Jackson) | 0.12.6 |
-| Lombok | gerenciado pelo Spring Boot (opcional) |
+| Spring Security Crypto (BCrypt) | gerenciado pelo Spring Boot |
 | Postman | evidências e testes manuais |
 
 ## 4. Banco de dados
@@ -82,13 +81,11 @@ spring.datasource.password=
 spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
 spring.jpa.hibernate.ddl-auto=none
 spring.sql.init.mode=always
-jwt.secret=${JWT_SECRET:senai-controle-bebidas-chave-secreta-2026-com-mais-de-32-bytes}
-jwt.expiration=3600
 server.port=8080
 ```
 
 - A senha do banco não é versionada com valor real; no XAMPP local o usuário `root` está sem senha.
-- O segredo JWT pode ser sobrescrito pela variável de ambiente `JWT_SECRET`.
+- Não há segredo JWT: a autenticação por token foi removida do projeto.
 - Para outra instalação de banco, altere `spring.datasource.url`, `username` e `password`.
 
 ### Execução
@@ -120,9 +117,9 @@ copy entregaveis\exemplos\application-test.properties src\test\resources\applica
 cp entregaveis/exemplos/application-test.properties src/test/resources/application.properties
 ```
 
-Depois execute `mvnw.cmd test`. O H2 cria o schema em memória e o `DataLoader` cria o usuário
-`admin`. Sem o arquivo de configuração de teste, o teste de contexto usa a configuração principal e
-precisa do MySQL em execução.
+Depois execute `mvnw.cmd test`. O H2 cria o schema em memória; como o seed não é executado nos
+testes, não há usuário pré-cadastrado nesse cenário. Sem o arquivo de configuração de teste, o teste
+de contexto usa a configuração principal e precisa do MySQL em execução.
 
 ## 6. Arquitetura
 
@@ -142,61 +139,63 @@ Controller  →  Service  →  Repository  →  Banco de dados
 | `model` | Entidades JPA (`Usuario`, `Setor`, `Fornecedor`, `Insumo`, `Movimentacao`). |
 | `dtos` | Objetos de requisição e resposta. |
 | `enums` | `TipoMovimentacao`, `UnidadeMedida`, `SituacaoAlerta`. |
-| `security` | JWT, filtro de autenticação, configuração do Spring Security e entrada 401. |
+| `config` | Configuração do `PasswordEncoder` (BCrypt). |
 | `exception` | `ApiException`, `ErroResponse` e `GlobalExceptionHandler`. |
-| `util` | `Validacao` (regras comuns) e `DataLoader` (usuário admin inicial). |
+| `util` | `Validacao` (regras comuns). |
 
 ### Fluxo de uma requisição
 
-1. O `JwtAuthenticationFilter` lê o header `Authorization: Bearer <token>`.
-2. O token é validado; o usuário é carregado do banco e precisa estar ativo.
-3. O `Controller` recebe o DTO e delega ao `Service`.
-4. O `Service` valida as regras e executa a operação em transação.
-5. O `Repository` persiste/consulta via JPA.
-6. O `Service` converte a entidade em DTO de resposta (sem senha/hash).
-7. Exceções de negócio são traduzidas pelo `GlobalExceptionHandler` em JSON padronizado.
+1. O `Controller` recebe a requisição e o DTO.
+2. O `Service` valida as regras e executa a operação em transação.
+3. O `Repository` persiste/consulta via JPA.
+4. O `Service` converte a entidade em DTO de resposta (sem senha/hash).
+5. Exceções de negócio são traduzidas pelo `GlobalExceptionHandler` em JSON padronizado.
 
-## 7. Segurança e autenticação
+## 7. Senhas e login
 
 - Senhas armazenadas com **BCrypt** (`BCryptPasswordEncoder`).
-- Autenticação **JWT** assinado com HS256 (JJWT), com validade de **3600 segundos**.
-- API **stateless** (sem sessão); o token identifica o usuário em todas as requisições.
-- Rotas públicas: `POST /api/usuarios` e `POST /api/auth/login`.
-- Todas as demais rotas exigem `Authorization: Bearer <JWT>`.
-- Todos os usuários autenticados têm as mesmas permissões (sem perfis).
+- A API **não exige autenticação**: todas as rotas são públicas e não há JWT nem token de sessão.
+- `POST /api/auth/login` valida login/senha e devolve os dados do usuário (sem senha), ou `401` para
+  credenciais inválidas.
+- `GET /api/usuarios/me` foi removido junto com a autenticação.
+- Como não há usuário autenticado, `POST /api/movimentacoes` recebe o campo obrigatório `usuarioId`
+  no corpo; o usuário precisa existir e estar ativo.
+- Todos os usuários têm as mesmas permissões (sem perfis).
 - A senha/hash nunca é devolvida nos DTOs de resposta.
-- Token ausente, inválido ou expirado retorna `401` com corpo padronizado.
+- O único `401` previsto é o de credenciais inválidas no login.
 
-## 8. Endpoints (26 operações)
+## 8. Endpoints (25 operações)
 
 | # | Método | Rota | Sucesso |
 | --- | --- | --- | --- |
 | 1 | POST | `/api/usuarios` | 201 |
 | 2 | POST | `/api/auth/login` | 200 |
-| 3 | GET | `/api/usuarios/me` | 200 |
-| 4 | GET | `/api/usuarios` | 200 |
-| 5 | GET | `/api/usuarios/{id}` | 200 |
-| 6 | PUT | `/api/usuarios/{id}` | 200 |
-| 7 | DELETE | `/api/usuarios/{id}` | 204 |
-| 8 | POST | `/api/setores` | 201 |
-| 9 | GET | `/api/setores` | 200 |
-| 10 | GET | `/api/setores/{id}` | 200 |
-| 11 | PUT | `/api/setores/{id}` | 200 |
-| 12 | DELETE | `/api/setores/{id}` | 204 |
-| 13 | POST | `/api/fornecedores` | 201 |
-| 14 | GET | `/api/fornecedores` | 200 |
-| 15 | GET | `/api/fornecedores/{id}` | 200 |
-| 16 | PUT | `/api/fornecedores/{id}` | 200 |
-| 17 | DELETE | `/api/fornecedores/{id}` | 204 |
-| 18 | POST | `/api/insumos` | 201 |
-| 19 | GET | `/api/insumos` | 200 |
-| 20 | GET | `/api/insumos/{id}` | 200 |
-| 21 | PUT | `/api/insumos/{id}` | 200 |
-| 22 | DELETE | `/api/insumos/{id}` | 204 |
-| 23 | POST | `/api/movimentacoes` | 201 |
-| 24 | GET | `/api/movimentacoes` | 200 |
-| 25 | GET | `/api/movimentacoes/{id}` | 200 |
-| 26 | GET | `/api/alertas/estoque` | 200 |
+| 3 | GET | `/api/usuarios` | 200 |
+| 4 | GET | `/api/usuarios/{id}` | 200 |
+| 5 | PUT | `/api/usuarios/{id}` | 200 |
+| 6 | DELETE | `/api/usuarios/{id}` | 204 |
+| 7 | POST | `/api/setores` | 201 |
+| 8 | GET | `/api/setores` | 200 |
+| 9 | GET | `/api/setores/{id}` | 200 |
+| 10 | PUT | `/api/setores/{id}` | 200 |
+| 11 | DELETE | `/api/setores/{id}` | 204 |
+| 12 | POST | `/api/fornecedores` | 201 |
+| 13 | GET | `/api/fornecedores` | 200 |
+| 14 | GET | `/api/fornecedores/{id}` | 200 |
+| 15 | PUT | `/api/fornecedores/{id}` | 200 |
+| 16 | DELETE | `/api/fornecedores/{id}` | 204 |
+| 17 | POST | `/api/insumos` | 201 |
+| 18 | GET | `/api/insumos` | 200 |
+| 19 | GET | `/api/insumos/{id}` | 200 |
+| 20 | PUT | `/api/insumos/{id}` | 200 |
+| 21 | DELETE | `/api/insumos/{id}` | 204 |
+| 22 | POST | `/api/movimentacoes` | 201 |
+| 23 | GET | `/api/movimentacoes` | 200 |
+| 24 | GET | `/api/movimentacoes/{id}` | 200 |
+| 25 | GET | `/api/alertas/estoque` | 200 |
+
+> O endpoint `GET /api/usuarios/me` foi removido porque dependia do usuário autenticado. O login
+> permanece apenas como validação de credenciais, sem emissão de token.
 
 Listagens de cadastros aceitam `?ativo=true|false|todos` (padrão `true`). A listagem de insumos
 também aceita `?nome=` (busca parcial, sem diferenciar maiúsculas). O histórico aceita `insumoId`,
@@ -210,7 +209,7 @@ também aceita `?nome=` (busca parcial, sem diferenciar maiúsculas). O históri
 | RN-02 | Entradas aumentam e saídas diminuem o saldo; quantidades positivas e compatíveis com a unidade. |
 | RN-03 | Não permite saldo negativo, inclusive em retiradas simultâneas. |
 | RN-04 | Histórico e atualização de saldo ocorrem na mesma transação. |
-| RN-05 | Toda movimentação registra usuário do JWT, data operacional, data/hora de registro e saldos. |
+| RN-05 | Toda movimentação registra o usuário informado em `usuarioId`, data operacional, data/hora de registro e saldos. |
 | RN-06 | Saída exige setor ativo; entrada aceita lote/validade opcionais. |
 | RN-07 | Movimentações são imutáveis (sem PUT/DELETE). |
 | RN-08 | Registros com histórico são inativados, preservando referências. |
@@ -219,8 +218,8 @@ também aceita `?nome=` (busca parcial, sem diferenciar maiúsculas). O históri
 | RN-11 | Cada insumo tem um único fornecedor principal; alterações respeitam vínculo e situação ativa. |
 | RN-12 | Alerta quando `quantidadeAtual <= estoqueMinimo` e o insumo está ativo. |
 | RN-13 | `dataMovimentacao` não pode ser futura e não altera a ordem contábil dos saldos. |
-| RN-14 | Cadastro de usuário e login são públicos; demais rotas exigem JWT. |
-| RN-15 | Todos os usuários autenticados têm as mesmas permissões; senha nunca é devolvida. |
+| RN-14 | Todas as rotas são públicas; o login apenas valida credenciais, sem emitir token. |
+| RN-15 | Não há perfis de acesso; a senha nunca é devolvida pela API. |
 | RN-16 | Pesquisa de insumos parcial, sem diferenciar maiúsculas, com ordenação alfabética. |
 
 ## 10. Transações e concorrência
@@ -247,9 +246,12 @@ Formato padrão:
 | Código | Situação |
 | --- | --- |
 | 400 | Campo obrigatório, quantidade inválida, data futura, parâmetro inválido |
-| 401 | Credenciais inválidas, token ausente/inválido/expirado |
+| 401 | Credenciais inválidas no login |
 | 404 | Recurso não encontrado |
+| 405 | Método HTTP não suportado no recurso |
+| 406 | `Accept` não suportado (sem corpo) |
 | 409 | Duplicidade, estoque insuficiente, insumo/fornecedor/setor inativo |
+| 415 | `Content-Type` não suportado |
 | 500 | Falha inesperada (sem detalhes técnicos) |
 
 ## 12. Estrutura do projeto
@@ -263,7 +265,7 @@ controle-bebidas/
 │   ├── exception/
 │   ├── model/
 │   ├── repository/
-│   ├── security/
+│   ├── config/
 │   ├── service/
 │   └── util/
 ├── src/main/resources/
@@ -279,8 +281,11 @@ controle-bebidas/
 
 ## 13. Observações de implementação
 
-- `DataLoader` cria o usuário `admin` / `admin123` caso ele não exista, para facilitar a demonstração.
-- Os usuários do seed também usam a senha `admin123` nesta versão de demonstração.
+- A autenticação por JWT foi removida conforme comunicado do professor; por isso não há token,
+  rotas protegidas nem `GET /api/usuarios/me`, e o `usuarioId` da movimentação vem do corpo.
+- O `DataLoader` também foi removido: não há criação automática de usuário `admin`. O login usa os
+  usuários do seed (senha `admin123`) ou um usuário cadastrado pela API.
+- Os usuários do seed usam a senha `admin123` nesta versão de demonstração.
 - O seed contém usuários, setores, fornecedores, insumos e movimentações de exemplo.
 - Os scripts `schema.sql` e `data.sql` são executados na inicialização, recriando o schema e
   carregando os dados de demonstração.

@@ -2,7 +2,7 @@
 
 - **Pacote:** `br.com.senai.controle_bebidas.service`
 - **Arquivo:** `src/main/java/br/com/senai/controle_bebidas/service/AuthService.java`
-- **Tipo:** serviço (regra de autenticação/login)
+- **Tipo:** serviço (regra de validação do login)
 
 ## Explicação geral
 
@@ -16,8 +16,10 @@ simples, mas cheia de cuidados de segurança:
    - a conta está **ativa**?
    - a senha digitada **confere** com a senha criptografada do banco?
 4. se qualquer uma falhar, devolve **401 "Credenciais inválidas"**;
-5. se tudo estiver certo, gera um **token JWT** e devolve junto com o tipo (`Bearer`) e o tempo de
-   validade.
+5. se tudo estiver certo, devolve os **dados do usuário** (sem senha).
+
+> Importante: esta versão **não gera token**. A autenticação por JWT foi removida conforme
+> comunicado do professor. O login serve apenas para validar as credenciais.
 
 Detalhe importante: a mensagem de erro é **a mesma** para usuário inexistente, conta inativa e
 senha errada. Isso é proposital — se o sistema dissesse "este login não existe", um atacante
@@ -30,27 +32,24 @@ poderia descobrir quais logins são válidos e concentrar os ataques neles.
 | Linha | O que essa linha faz |
 |---|---|
 | 1 | Declara que a classe pertence ao pacote `service`. |
-| 13 | `@Service` avisa ao Spring que a classe contém regras de negócio. |
-| 14 | Começa a classe `AuthService`. |
-| 16 | Campo `final` com o repositório de usuários. |
-| 17 | Campo `final` com o codificador de senhas (para comparar a senha digitada com a criptografada). |
-| 18 | Campo `final` com o serviço que gera e lê tokens JWT. |
-| 20–24 | **Construtor**: recebe os três itens do Spring e os guarda. |
-| 26 | Começa o método `login`, que recebe login e senha e devolve o token. |
-| 27 | Prepara o login: se vier `null`, usa texto vazio; senão, remove espaços das pontas. Evita erro de "campo nulo". |
-| 28 | Faz o mesmo com a senha (sem remover espaços, pois espaços podem fazer parte da senha). |
-| 30 | Procura o usuário pelo login. `.orElse(null)` devolve `null` se não encontrar, em vez de gerar erro. |
-| 31 | Primeira parte da condição: o usuário **não existe** (`== null`)? |
-| 32 | Segunda parte: a conta está **inativa**? Ou a senha **não confere**? O método `matches` compara a senha digitada com o código criptografado. `Boolean.TRUE.equals(...)` evita erro se o campo estiver nulo. |
-| 33 | Se **qualquer** uma das condições for verdadeira, lança **401** com a mensagem genérica "Credenciais inválidas". |
-| 34 | Fecha o `if`. |
-| 36 | Cria o objeto de resposta vazio. |
-| 37 | Gera o token JWT para o usuário autenticado. |
-| 38 | Define o tipo como `"Bearer"` (o padrão para tokens no cabeçalho `Authorization`). |
-| 39 | Informa o tempo de validade em segundos (ex.: 3600). |
-| 40 | Devolve a resposta pronta. |
-| 41 | Fecha o método. |
-| 42 | Fecha a classe. |
+| 12 | `@Service` avisa ao Spring que a classe contém regras de negócio. |
+| 13 | Começa a classe `AuthService`. |
+| 15 | Campo `final` com o repositório de usuários. |
+| 16 | Campo `final` com o codificador de senhas (para comparar a senha digitada com a criptografada). |
+| 18–21 | **Construtor**: recebe os dois itens do Spring e os guarda. |
+| 23 | Começa o método `login`, que recebe login e senha e devolve os dados do usuário. |
+| 24 | Prepara o login: se vier `null`, usa texto vazio; senão, remove espaços das pontas. Evita erro de "campo nulo". |
+| 25 | Faz o mesmo com a senha (sem remover espaços, pois espaços podem fazer parte da senha). |
+| 27 | Procura o usuário pelo login. `.orElse(null)` devolve `null` se não encontrar, em vez de gerar erro. |
+| 28 | Primeira parte da condição: o usuário **não existe** (`== null`)? |
+| 29 | Segunda parte: a conta está **inativa**? Ou a senha **não confere**? O método `matches` compara a senha digitada com o código criptografado. `Boolean.TRUE.equals(...)` evita erro se o campo estiver nulo. |
+| 30 | Se **qualquer** uma das condições for verdadeira, lança **401** com a mensagem genérica "Credenciais inválidas". |
+| 31 | Fecha o `if`. |
+| 33 | Converte o usuário encontrado no DTO de resposta, sem senha e sem token. |
+| 34 | Fecha o método. |
+| 36–42 | Método privado `paraResponse`: copia `id`, `nome`, `login` e `ativo` para o DTO e devolve o resultado. |
+| 43 | Fecha o método. |
+| 44 | Fecha a classe. |
 
 ### Por que `matches` e não comparar os textos diretamente?
 

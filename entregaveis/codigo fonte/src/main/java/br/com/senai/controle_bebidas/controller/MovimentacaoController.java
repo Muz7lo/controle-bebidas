@@ -3,11 +3,9 @@ package br.com.senai.controle_bebidas.controller;
 import br.com.senai.controle_bebidas.dtos.MovimentacaoFiltroDTO;
 import br.com.senai.controle_bebidas.dtos.MovimentacaoRequestDTO;
 import br.com.senai.controle_bebidas.dtos.MovimentacaoResponseDTO;
-import br.com.senai.controle_bebidas.model.Usuario;
 import br.com.senai.controle_bebidas.service.MovimentacaoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,9 +21,8 @@ public class MovimentacaoController {
     }
 
     @PostMapping
-    public ResponseEntity<MovimentacaoResponseDTO> registrar(@RequestBody MovimentacaoRequestDTO dto,
-                                                             @AuthenticationPrincipal Usuario usuario) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(movimentacaoService.registrar(dto, usuario));
+    public ResponseEntity<MovimentacaoResponseDTO> registrar(@RequestBody MovimentacaoRequestDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(movimentacaoService.registrar(dto));
     }
 
     @GetMapping
